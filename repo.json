@@ -12,11 +12,6 @@
       "author": "Tịnh Bất Lực",
       "version": "1.0.0",
       "summary": "Patch AIM CỔ FFVN cho Free Fire Việt Nam.",
-      "category": "Aim",
-      "tags": [
-        "Aim",
-        "Free Fire VN"
-      ],
       "publishedAt": "2026-12-08T00:00:00Z",
       "icon": "repository.jpg",
       "download": "packages/AIM CỔ FFVN.3105",
@@ -41,12 +36,6 @@
       "author": "Tịnh Bất Lực",
       "version": "1.0.0",
       "summary": "Patch AIMHEAD FFVN cho Free Fire Việt Nam.",
-      "category": "Headshot",
-      "tags": [
-        "Aim",
-        "Headshot",
-        "Free Fire VN"
-      ],
       "publishedAt": "2026-12-08T00:00:00Z",
       "icon": "repository.jpg",
       "download": "packages/AIMHEAD FFVN.3105",
@@ -71,11 +60,6 @@
       "author": "Tịnh Bất Lực",
       "version": "1.0.0",
       "summary": "Patch CHẤP THẰNG GÀ QUÉT cho Free Fire Việt Nam.",
-      "category": "FreeFire VN",
-      "tags": [
-        "Aim",
-        "Free Fire VN"
-      ],
       "publishedAt": "2026-12-08T00:00:00Z",
       "icon": "repository.jpg",
       "download": "packages/CHẤP THẰNG GÀ QUÉT-.3105",
