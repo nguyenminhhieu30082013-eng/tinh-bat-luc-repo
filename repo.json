@@ -5,6 +5,71 @@
   "name": "𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽",
   "description": "Official TinhBatLuc Repository",
   "icon": "repository.jpg",
-  "packages": []
+  "packages": [
+  {
+    "identifier": "chap-thang-ga-quet",
+    "kind": "patch",
+    "name": "CHẤP THẰNG GÀ QUÉT❌",
+    "author": "𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽",
+    "version": "1.0.0",
+    "icon": "https://raw.githubusercontent.com/nguyenminhhieu30082013-eng/tinh-bat-luc-repo/main/repository.jpg",
+    "download": "packages/FILE_1.3105",
+    "sha256": "THAY_BANG_SHA256_THUC_TE",
+    "supportedOS": [
+      {
+        "minimum": "18.0",
+        "maximum": "18.7"
+      }
+    ]
+  },
+  {
+    "identifier": "aimhead-ffvn",
+    "kind": "patch",
+    "name": "AIMHEAD FFVN",
+    "author": "𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽",
+    "version": "1.0.0",
+    "icon": "https://raw.githubusercontent.com/nguyenminhhieu30082013-eng/tinh-bat-luc-repo/main/repository.jpg",
+    "download": "packages/FILE_2.3105",
+    "sha256": "THAY_BANG_SHA256_THUC_TE",
+    "supportedOS": [
+      {
+        "minimum": "18.0",
+        "maximum": "18.7"
+      }
+    ]
+  },
+  {
+    "identifier": "aim-co-ffvn",
+    "kind": "patch",
+    "name": "AIM CỔ FFVN",
+    "author": "𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽",
+    "version": "1.0.0",
+    "icon": "https://raw.githubusercontent.com/nguyenminhhieu30082013-eng/tinh-bat-luc-repo/main/repository.jpg",
+    "download": "packages/FILE_3.3105",
+    "sha256": "THAY_BANG_SHA256_THUC_TE",
+    "supportedOS": [
+      {
+        "minimum": "18.0",
+        "maximum": "18.7"
+      }
+    ]
+  },
+  {
+    "identifier": "aimlock-ffvn",
+    "kind": "patch",
+    "name": "AIMLOCK FFVN",
+    "author": "𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽",
+    "version": "1.0.0",
+    "icon": "https://raw.githubusercontent.com/nguyenminhhieu30082013-eng/tinh-bat-luc-repo/main/repository.jpg",
+    "download": "packages/FILE_4.3105",
+    "sha256": "THAY_BANG_SHA256_THUC_TE",
+    "supportedOS": [
+      {
+        "minimum": "18.0",
+        "maximum": "18.7"
+      }
+    ]
+  }
+]
 }
 
