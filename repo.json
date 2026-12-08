@@ -76,6 +76,54 @@
         }
       ],
       "isPrivate": false
+    },
+    {
+      "identifier": "nhe-tam-ffvn",
+      "kind": "patch",
+      "name": "NHẸ TÂM FFVN",
+      "author": "Tịnh Bất Lực",
+      "version": "1.0.0",
+      "summary": "Patch NHẸ TÂM FFVN cho Free Fire Việt Nam.",
+      "publishedAt": "2026-12-09T00:00:00Z",
+      "icon": "repository.jpg",
+      "download": "packages/NHẸ TÂM FFVN.3105",
+      "sha256": "1f02c1e866b365d342a048aa352e5f30ea835c3cff54b2214f85bb6869ebb771",
+      "size": 47813,
+      "supportedOS": [
+        {
+          "minimum": "17.0",
+          "maximum": "18.7.1"
+        },
+        {
+          "minimum": "26.0",
+          "maximum": "26.6.1"
+        }
+      ],
+      "isPrivate": false
+    },
+    {
+      "identifier": "aimlock-ffvn-5013",
+      "kind": "patch",
+      "name": "AIMLOCK FFVN (5013)",
+      "author": "Tịnh Bất Lực",
+      "version": "1.0.0",
+      "summary": "Gói AIMLOCK FFVN định dạng 5013.",
+      "publishedAt": "2026-12-09T00:00:00Z",
+      "icon": "repository.jpg",
+      "download": "packages/𝑨𝑰𝑴𝑳𝑶𝑪𝑲 𝑭𝑭𝑽𝑵.5013",
+      "sha256": "f82fbd7176ffb2c5198db365fe010cd87c2b9084e241fdf91e24bc1ff3ef3861",
+      "size": 47842,
+      "supportedOS": [
+        {
+          "minimum": "17.0",
+          "maximum": "18.7.1"
+        },
+        {
+          "minimum": "26.0",
+          "maximum": "26.6.1"
+        }
+      ],
+      "isPrivate": false
     }
   ]
 }
