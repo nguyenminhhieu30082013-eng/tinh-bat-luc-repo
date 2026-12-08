@@ -3,7 +3,7 @@
   "identifier": "com.tbl.cheat",
   "name": "𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽",
   "description": "Official TinhBatLuc Repository",
-  "icon": "repository.jpg",
+  "icon": "IMG_7634.jpeg",
   "packages": [
     {
       "identifier": "aim-co-ffvn",
@@ -13,20 +13,11 @@
       "version": "1.0.0",
       "summary": "Patch AIM CỔ FFVN cho Free Fire Việt Nam.",
       "publishedAt": "2026-12-08T00:00:00Z",
-      "icon": "repository.jpg",
+      "icon": "IMG_7634.jpeg",
       "download": "packages/AIM CỔ FFVN.3105",
       "sha256": "ac70a45c8b0eefed31ff9ced8a0f4e00dbf820d6a4045c33a4c4658105a02842",
       "size": 47828,
-      "supportedOS": [
-        {
-          "minimum": "17.0",
-          "maximum": "18.7.1"
-        },
-        {
-          "minimum": "26.0",
-          "maximum": "26.6.1"
-        }
-      ],
+      "supportedOS": [{"minimum":"17.0","maximum":"18.7.1"},{"minimum":"26.0","maximum":"26.6.1"}],
       "isPrivate": false,
       "category": "AIM"
     },
@@ -38,20 +29,11 @@
       "version": "1.0.0",
       "summary": "Patch AIMHEAD FFVN cho Free Fire Việt Nam.",
       "publishedAt": "2026-12-08T00:00:00Z",
-      "icon": "repository.jpg",
+      "icon": "IMG_7634.jpeg",
       "download": "packages/AIMHEAD FFVN.3105",
       "sha256": "adc9509f61b923d348496a311a9839d41d76b55518b7bbc9f69ad086858b0f5f",
       "size": 47790,
-      "supportedOS": [
-        {
-          "minimum": "17.0",
-          "maximum": "18.7.1"
-        },
-        {
-          "minimum": "26.0",
-          "maximum": "26.6.1"
-        }
-      ],
+      "supportedOS": [{"minimum":"17.0","maximum":"18.7.1"},{"minimum":"26.0","maximum":"26.6.1"}],
       "isPrivate": false,
       "category": "AIM"
     },
@@ -63,20 +45,11 @@
       "version": "1.0.0",
       "summary": "Patch CHẤP THẰNG GÀ QUÉT cho Free Fire Việt Nam.",
       "publishedAt": "2026-12-08T00:00:00Z",
-      "icon": "repository.jpg",
+      "icon": "IMG_7634.jpeg",
       "download": "packages/CHẤP THẰNG GÀ QUÉT-.3105",
       "sha256": "07ba72093f7f8e94dd9068872498ebc49573b59f196ad4a569445ded7b141a69",
       "size": 47818,
-      "supportedOS": [
-        {
-          "minimum": "17.0",
-          "maximum": "18.7.1"
-        },
-        {
-          "minimum": "26.0",
-          "maximum": "26.6.1"
-        }
-      ],
+      "supportedOS": [{"minimum":"17.0","maximum":"18.7.1"},{"minimum":"26.0","maximum":"26.6.1"}],
       "isPrivate": false,
       "category": "ANTIBAN"
     },
@@ -88,20 +61,11 @@
       "version": "1.0.0",
       "summary": "Patch NHẸ TÂM FFVN cho Free Fire Việt Nam.",
       "publishedAt": "2026-12-09T00:00:00Z",
-      "icon": "repository.jpg",
+      "icon": "IMG_7634.jpeg",
       "download": "packages/NHẸ TÂM FFVN.3105",
       "sha256": "1f02c1e866b365d342a048aa352e5f30ea835c3cff54b2214f85bb6869ebb771",
       "size": 47813,
-      "supportedOS": [
-        {
-          "minimum": "17.0",
-          "maximum": "18.7.1"
-        },
-        {
-          "minimum": "26.0",
-          "maximum": "26.6.1"
-        }
-      ],
+      "supportedOS": [{"minimum":"17.0","maximum":"18.7.1"},{"minimum":"26.0","maximum":"26.6.1"}],
       "isPrivate": false,
       "category": "AIM"
     },
@@ -113,20 +77,11 @@
       "version": "1.0.0",
       "summary": "Gói AIMLOCK FFVN định dạng 5013.",
       "publishedAt": "2026-12-09T00:00:00Z",
-      "icon": "repository.jpg",
+      "icon": "IMG_7634.jpeg",
       "download": "packages/𝑨𝑰𝑴𝑳𝑶𝑪𝑲 𝑭𝑭𝑽𝑵.5013",
       "sha256": "f82fbd7176ffb2c5198db365fe010cd87c2b9084e241fdf91e24bc1ff3ef3861",
       "size": 47842,
-      "supportedOS": [
-        {
-          "minimum": "17.0",
-          "maximum": "18.7.1"
-        },
-        {
-          "minimum": "26.0",
-          "maximum": "26.6.1"
-        }
-      ],
+      "supportedOS": [{"minimum":"17.0","maximum":"18.7.1"},{"minimum":"26.0","maximum":"26.6.1"}],
       "isPrivate": false,
       "category": "AIM"
     },
@@ -138,20 +93,11 @@
       "version": "1.0.0",
       "summary": "Patch AIMBODY FFVN cho Free Fire Việt Nam.",
       "publishedAt": "2026-12-09T00:00:00Z",
-      "icon": "repository.jpg",
+      "icon": "IMG_7634.jpeg",
       "download": "packages/AIMBODY FFVN.3105",
       "sha256": "0bbc81cc84b7b38305429732196c96a53f2401890bbd6a24a4dafb291245629f",
       "size": 47790,
-      "supportedOS": [
-        {
-          "minimum": "17.0",
-          "maximum": "18.7.1"
-        },
-        {
-          "minimum": "26.0",
-          "maximum": "26.6.1"
-        }
-      ],
+      "supportedOS": [{"minimum":"17.0","maximum":"18.7.1"},{"minimum":"26.0","maximum":"26.6.1"}],
       "isPrivate": false,
       "category": "AIM"
     }
