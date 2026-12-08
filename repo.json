@@ -124,6 +124,30 @@
         }
       ],
       "isPrivate": false
+    },
+    {
+      "identifier": "aimbody-ffvn",
+      "kind": "patch",
+      "name": "AIMBODY FFVN",
+      "author": "Tịnh Bất Lực",
+      "version": "1.0.0",
+      "summary": "Patch AIMBODY FFVN cho Free Fire Việt Nam.",
+      "publishedAt": "2026-12-09T00:00:00Z",
+      "icon": "repository.jpg",
+      "download": "packages/AIMBODY FFVN.3105",
+      "sha256": "0bbc81cc84b7b38305429732196c96a53f2401890bbd6a24a4dafb291245629f",
+      "size": 47790,
+      "supportedOS": [
+        {
+          "minimum": "17.0",
+          "maximum": "18.7.1"
+        },
+        {
+          "minimum": "26.0",
+          "maximum": "26.6.1"
+        }
+      ],
+      "isPrivate": false
     }
   ]
 }
