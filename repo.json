@@ -27,7 +27,8 @@
           "maximum": "26.6.1"
         }
       ],
-      "isPrivate": false
+      "isPrivate": false,
+      "category": "AIM"
     },
     {
       "identifier": "aimhead-ffvn",
@@ -51,7 +52,8 @@
           "maximum": "26.6.1"
         }
       ],
-      "isPrivate": false
+      "isPrivate": false,
+      "category": "AIM"
     },
     {
       "identifier": "chap-thang-ga-quet",
@@ -75,7 +77,8 @@
           "maximum": "26.6.1"
         }
       ],
-      "isPrivate": false
+      "isPrivate": false,
+      "category": "ANTIBAN"
     },
     {
       "identifier": "nhe-tam-ffvn",
@@ -99,7 +102,8 @@
           "maximum": "26.6.1"
         }
       ],
-      "isPrivate": false
+      "isPrivate": false,
+      "category": "AIM"
     },
     {
       "identifier": "aimlock-ffvn-5013",
@@ -123,7 +127,8 @@
           "maximum": "26.6.1"
         }
       ],
-      "isPrivate": false
+      "isPrivate": false,
+      "category": "AIM"
     },
     {
       "identifier": "aimbody-ffvn",
@@ -147,7 +152,8 @@
           "maximum": "26.6.1"
         }
       ],
-      "isPrivate": false
+      "isPrivate": false,
+      "category": "AIM"
     }
   ]
 }
