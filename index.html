@@ -1,1 +1,94 @@
 
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TinhBatLuc Repository</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080808;color:white;font-family:Arial,sans-serif;min-height:100vh;padding:25px}
+main{max-width:480px;margin:70px auto}
+.panel{background:#151515;border:1px solid #333;border-radius:18px;padding:25px}
+h2{text-align:center;letter-spacing:2px}
+p{color:#aaa;text-align:center}
+input,button{width:100%;padding:15px;border-radius:10px;margin-top:12px;font-size:15px}
+input{background:#080808;border:1px solid #444;color:white}
+button{background:white;color:black;border:0;font-weight:bold}
+.item{background:#222;padding:16px;border-radius:12px;margin-top:12px}
+.item a{color:#fff}
+#repo{display:none}
+#status{text-align:center;color:#f5c542}
+</style>
+</head>
+<body>
+<main>
+<section class="panel" id="login">
+<h2>𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽</h2>
+<p>Vui lòng nhập KEY để truy cập Repository</p>
+<input id="key" placeholder="Nhập TBL - KEY">
+<button onclick="verifyKey()">XÁC THỰC KEY</button>
+<p id="status"></p>
+</section>
+<section id="repo">
+<h2>𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽</h2>
+<p>Official Repository</p>
+<div id="packages"></div>
+</section>
+</main>
+<script>
+const API = "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev";
+const REPO = "https://raw.githubusercontent.com/nguyenminhhieu30082013-eng/tinh-bat-luc-repo/main/repo.json";
+
+async function verifyKey(){
+ const key=document.getElementById("key").value.trim();
+ const status=document.getElementById("status");
+ if(!key){status.textContent="Vui lòng nhập KEY";return;}
+ status.textContent="Đang xác thực...";
+ try{
+  const response=await fetch(API+"/api/verify",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({key})
+  });
+  const data=await response.json();
+  if(!response.ok || !data.ok){
+   status.textContent=data.message||"KEY không hợp lệ hoặc đã hết hạn";
+   return;
+  }
+  document.getElementById("login").style.display="none";
+  document.getElementById("repo").style.display="block";
+  loadRepo();
+ }catch(e){
+  status.textContent="Không thể kết nối máy chủ xác thực";
+ }
+}
+
+async function loadRepo(){
+ const box=document.getElementById("packages");
+ box.innerHTML="<p>Đang tải danh sách...</p>";
+ try{
+  const response=await fetch(REPO);
+  if(!response.ok)throw new Error();
+  const data=await response.json();
+  box.innerHTML="";
+  data.packages.forEach(pkg=>{
+   const item=document.createElement("div");
+   item.className="item";
+   const name=document.createElement("h3");
+   name.textContent=pkg.name;
+   const link=document.createElement("a");
+   link.href="https://github.com/nguyenminhhieu30082013-eng/tinh-bat-luc-repo/blob/main/"+encodeURIComponent(pkg.file);
+   link.textContent="Xem gói";
+   link.target="_blank";
+   item.append(name,link);
+   box.appendChild(item);
+  });
+ }catch(e){
+  box.innerHTML="<p>Không tải được danh sách repo.</p>";
+ }
+}
+</script>
+</body>
+</html>
+
