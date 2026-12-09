@@ -126,41 +126,69 @@ private enum SASUKETab: String, CaseIterable {
 }
 
 private struct SmokeEffect: View {
-    @State private var drifting = false
-
     var body: some View {
         GeometryReader { geometry in
-            ZStack {
-                Ellipse()
-                    .fill(Color.white.opacity(0.16))
-                    .frame(width: geometry.size.width * 0.52, height: geometry.size.height * 0.62)
-                    .blur(radius: 25)
-                    .offset(x: drifting ? -geometry.size.width * 0.22 : geometry.size.width * 0.16,
-                            y: drifting ? -geometry.size.height * 0.12 : geometry.size.height * 0.16)
+            TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: false)) { timeline in
+                let time = timeline.date.timeIntervalSinceReferenceDate
+                ZStack {
+                    ForEach(0..<8, id: \.self) { index in
+                        let seed = Double(index)
+                        let phase = time * (0.20 + seed * 0.012) + seed * 1.73
+                        let width = geometry.size.width * (0.30 + CGFloat(index % 3) * 0.12)
+                        let height = geometry.size.height * (0.48 + CGFloat(index % 2) * 0.22)
+                        Ellipse()
+                            .fill(
+                                RadialGradient(
+                                    colors: [
+                                        Color.white.opacity(0.22),
+                                        Color(red: 0.86, green: 0.82, blue: 0.94).opacity(0.13),
+                                        Color(red: 0.70, green: 0.61, blue: 0.84).opacity(0.035),
+                                        .clear
+                                    ],
+                                    center: .center,
+                                    startRadius: 1,
+                                    endRadius: width * 0.56
+                                )
+                            )
+                            .frame(width: width, height: height)
+                            .blur(radius: 15 + CGFloat(index % 3) * 5)
+                            .rotationEffect(.degrees(sin(phase * 0.7) * 24 + seed * 17))
+                            .offset(
+                                x: CGFloat(sin(phase)) * geometry.size.width * 0.25
+                                    + (CGFloat(index) - 3.5) * geometry.size.width * 0.035,
+                                y: CGFloat(cos(phase * 0.72)) * geometry.size.height * 0.22
+                                    + CGFloat(index % 3 - 1) * geometry.size.height * 0.10
+                            )
+                            .opacity(0.48 + 0.28 * (0.5 + 0.5 * sin(phase * 0.8)))
+                    }
 
-                Ellipse()
-                    .fill(Color(red: 0.88, green: 0.82, blue: 0.96).opacity(0.13))
-                    .frame(width: geometry.size.width * 0.48, height: geometry.size.height * 0.72)
-                    .blur(radius: 30)
-                    .offset(x: drifting ? geometry.size.width * 0.28 : -geometry.size.width * 0.18,
-                            y: drifting ? geometry.size.height * 0.18 : -geometry.size.height * 0.10)
-
-                Ellipse()
-                    .fill(Color.white.opacity(0.10))
-                    .frame(width: geometry.size.width * 0.34, height: geometry.size.height * 0.52)
-                    .blur(radius: 19)
-                    .offset(x: drifting ? 0 : geometry.size.width * 0.24,
-                            y: drifting ? -geometry.size.height * 0.20 : geometry.size.height * 0.08)
+                    ForEach(0..<4, id: \.self) { index in
+                        let phase = time * 0.16 + Double(index) * 2.1
+                        Capsule()
+                            .fill(
+                                LinearGradient(
+                                    colors: [.clear, Color.white.opacity(0.20), Color(red: 0.82, green: 0.75, blue: 0.94).opacity(0.12), .clear],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .frame(width: geometry.size.width * 0.82, height: 5 + CGFloat(index % 2) * 4)
+                            .blur(radius: 8)
+                            .rotationEffect(.degrees(sin(phase) * 13 - 8))
+                            .offset(
+                                x: CGFloat(sin(phase * 0.8)) * geometry.size.width * 0.16,
+                                y: CGFloat(index - 2) * geometry.size.height * 0.22
+                                    + CGFloat(cos(phase)) * geometry.size.height * 0.08
+                            )
+                            .opacity(0.42)
+                    }
+                }
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .clipped()
             }
-            .frame(width: geometry.size.width, height: geometry.size.height)
-            .clipped()
         }
         .allowsHitTesting(false)
-        .onAppear {
-            withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) {
-                drifting = true
-            }
-        }
+        .accessibilityHidden(true)
     }
 }
 
