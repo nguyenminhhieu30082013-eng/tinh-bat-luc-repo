@@ -94,8 +94,8 @@ final class SASUKEModel: ObservableObject {
                 authenticated = false
                 let detail = serverMessage?.trimmingCharacters(in: .whitespacesAndNewlines)
                 message = (detail?.isEmpty == false)
-                    ? "HTTP \\(http.statusCode): \\(detail!)"
-                    : "Máy chủ xác thực đang lỗi (HTTP \\(http.statusCode))."
+                    ? "HTTP \(http.statusCode): \(detail!)"
+                    : "Máy chủ xác thực đang lỗi (HTTP \(http.statusCode))."
                 return
             }
 
