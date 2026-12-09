@@ -447,6 +447,7 @@ private struct SharinganTomoe: Shape {
 
 private struct SharinganEyeView: View {
     var size: CGFloat = 34
+    var isVisible: Bool = true
     @State private var rotating = false
     @State private var pulsing = false
 
@@ -502,6 +503,7 @@ private struct SharinganEyeView: View {
             withAnimation(.linear(duration: 18).repeatForever(autoreverses: false)) { rotating = true }
             withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { pulsing = true }
         }
+        .opacity(isVisible ? 1 : 0)
         .accessibilityLabel("Sharingan")
     }
 }
@@ -582,7 +584,8 @@ private struct SASUKEHomeView: View {
     let keyExpiry: Date?
     let onLogout: () -> Void
     @State private var selectedTab: SASUKETab = .functions
-    @State private var selectedPackageCategory: PackageCategory?
+    @AppStorage("sasuke.mist.enabled") private var mistEnabled = true
+    @AppStorage("sasuke.sharingan.enabled") private var sharinganEnabled = true
     @State private var glow = false
     private let purple = Color(red: 0.66, green: 0.33, blue: 0.97)
 
@@ -605,8 +608,10 @@ private struct SASUKEHomeView: View {
             LinearGradient(colors: [.black.opacity(0.40), Color(red: 0.07, green: 0.01, blue: 0.15).opacity(0.66), .black.opacity(0.88)],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
-            PurpleWisps().ignoresSafeArea()
-            MysticMist().ignoresSafeArea()
+            if mistEnabled {
+                PurpleWisps().ignoresSafeArea()
+                MysticMist().ignoresSafeArea()
+            }
 
             Circle()
                 .fill(purple.opacity(glow ? 0.22 : 0.08))
@@ -635,17 +640,13 @@ private struct SASUKEHomeView: View {
         .onAppear {
             withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { glow = true }
         }
-        .sheet(item: $selectedPackageCategory) { category in
-            PackageListSheet(category: category)
-                .preferredColorScheme(.dark)
-        }
-    }
+     }
 
     private var header: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 8) {
-                    SharinganEyeView(size: 29)
+                    SharinganEyeView(size: 29, isVisible: sharinganEnabled)
                     SasukeLogo()
                 }
                 Text("A D M I N")
@@ -685,60 +686,57 @@ private struct SASUKEHomeView: View {
     private var homeContent: some View {
         VStack(alignment: .leading, spacing: 13) {
             heroPanel
-            HStack(spacing: 11) {
-                packageCategoryButton(
-                    title: "FF VN",
-                    subtitle: "5 FILE AIM",
-                    icon: "scope",
-                    tint: purple
-                ) {
-                    selectedPackageCategory = .ffvn
-                }
-                packageCategoryButton(
-                    title: "FIX BAN",
-                    subtitle: "1 FILE ANTIBAN",
-                    icon: "checkmark.shield.fill",
-                    tint: Color(red: 0.88, green: 0.28, blue: 0.52)
-                ) {
-                    selectedPackageCategory = .fixban
-                }
-            }
+            functionSettings
         }
     }
 
-    private func packageCategoryButton(
+    private var functionSettings: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionTitle("TÙY CHỈNH GIAO DIỆN")
+            functionSwitchRow(
+                title: "Làn sương tím",
+                subtitle: "Bật hoặc tắt hiệu ứng sương chuyển động nền.",
+                icon: "cloud.fog.fill",
+                isOn: $mistEnabled
+            )
+            functionSwitchRow(
+                title: "Biểu tượng Sharingan",
+                subtitle: "Hiển thị hoặc ẩn biểu tượng Sharingan trong giao diện.",
+                icon: "eye.fill",
+                isOn: $sharinganEnabled
+            )
+            Text("Trạng thái được lưu tự động trên thiết bị. Đây là tùy chỉnh giao diện SASUKE.")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(.white.opacity(0.55))
+                .padding(.horizontal, 3)
+        }
+    }
+
+    private func functionSwitchRow(
         title: String,
         subtitle: String,
         icon: String,
-        tint: Color,
-        action: @escaping () -> Void
+        isOn: Binding<Bool>
     ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 9) {
-                Image(systemName: icon)
-                    .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 37, height: 37)
-                    .background(tint.opacity(0.28), in: RoundedRectangle(cornerRadius: 12))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(.system(size: 14, weight: .heavy))
-                        .foregroundStyle(.white)
-                    Text(subtitle)
-                        .font(.system(size: 8, weight: .bold))
-                        .tracking(0.8)
-                        .foregroundStyle(.white.opacity(0.62))
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .heavy))
-                    .foregroundStyle(tint)
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 42, height: 42)
+                .background(purple.opacity(0.28), in: RoundedRectangle(cornerRadius: 13))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                Text(subtitle).font(.system(size: 10)).foregroundStyle(.white.opacity(0.62))
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 10)
-            .frame(maxWidth: .infinity, minHeight: 62)
-            .panelStyle(purple: tint)
+            Spacer(minLength: 4)
+            Toggle(title, isOn: isOn)
+                .labelsHidden()
+                .tint(purple)
+                .accessibilityLabel(title)
         }
-        .buttonStyle(.plain)
+        .padding(13)
+        .panelStyle(purple: purple)
     }
 
     private var heroPanel: some View {
@@ -762,7 +760,7 @@ private struct SASUKEHomeView: View {
                 .frame(width: 132, height: 132)
                 .overlay(Circle().stroke(purple.opacity(0.20), lineWidth: 1).padding(12))
                 .overlay {
-                    SharinganEyeView(size: 58)
+                    SharinganEyeView(size: 58, isVisible: sharinganEnabled)
                 }
                 .offset(x: 230, y: 3)
                 .opacity(0.8)
@@ -959,109 +957,5 @@ private extension View {
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(purple.opacity(0.42), lineWidth: 1))
             .shadow(color: purple.opacity(0.20), radius: 10)
-    }
-}
-
-// MARK: - Repository package browser
-
-private struct RepoPackage: Identifiable {
-    let name: String
-    let summary: String
-    let path: String
-
-    var id: String { path }
-
-    var downloadURL: URL {
-        let encodedPath = path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path
-        return URL(string: "https://raw.githubusercontent.com/nguyenminhhieu30082013-eng/tinh-bat-luc-repo/main/\(encodedPath)")!
-    }
-}
-
-private enum PackageCategory: String, Identifiable {
-    case ffvn
-    case fixban
-
-    var id: String { rawValue }
-    var title: String { self == .ffvn ? "FF VN" : "FIX BAN" }
-
-    var packages: [RepoPackage] {
-        switch self {
-        case .ffvn:
-            return [
-                RepoPackage(name: "AIM CỔ FFVN", summary: "Patch AIM CỔ FFVN cho Free Fire Việt Nam.", path: "packages/AIM CỔ FFVN.3105"),
-                RepoPackage(name: "AIMHEAD FFVN", summary: "Patch AIMHEAD FFVN cho Free Fire Việt Nam.", path: "packages/AIMHEAD FFVN.3105"),
-                RepoPackage(name: "NHẸ TÂM FFVN", summary: "Patch NHẸ TÂM FFVN cho Free Fire Việt Nam.", path: "packages/NHẸ TÂM FFVN.3105"),
-                RepoPackage(name: "AIMLOCK FFVN", summary: "Patch AIMLOCK FFVN cho Free Fire Việt Nam.", path: "packages/𝑨𝑰𝑴𝑳𝑶𝑪𝑲 𝑭𝑭𝑽𝑵.3105"),
-                RepoPackage(name: "AIMBODY FFVN", summary: "Patch AIMBODY FFVN cho Free Fire Việt Nam.", path: "packages/AIMBODY FFVN.3105")
-            ]
-        case .fixban:
-            return [
-                RepoPackage(name: "CHẤP THẰNG GÀ QUÉT❌", summary: "File thuộc danh mục ANTIBAN trong repo.", path: "packages/CHẤP THẰNG GÀ QUÉT-.3105")
-            ]
-        }
-    }
-}
-
-private struct PackageListSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let category: PackageCategory
-
-    var body: some View {
-        NavigationStack {
-            ZStack {
-                Color.black.ignoresSafeArea()
-                LinearGradient(
-                    colors: [Color.purple.opacity(0.25), .clear, Color.black],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
-
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 12) {
-                        ForEach(category.packages) { package in
-                            VStack(alignment: .leading, spacing: 10) {
-                                HStack(spacing: 10) {
-                                    Image(systemName: category == .ffvn ? "scope" : "checkmark.shield.fill")
-                                        .font(.system(size: 18, weight: .bold))
-                                        .foregroundStyle(.white)
-                                        .frame(width: 40, height: 40)
-                                        .background(Color.purple.opacity(0.28), in: RoundedRectangle(cornerRadius: 12))
-                                    Text(package.name)
-                                        .font(.system(size: 14, weight: .bold))
-                                        .foregroundStyle(.white)
-                                    Spacer(minLength: 0)
-                                }
-                                Text(package.summary)
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(.white.opacity(0.68))
-                                Link(destination: package.downloadURL) {
-                                    Label("Tải file từ repo", systemImage: "arrow.down.circle.fill")
-                                        .font(.system(size: 12, weight: .bold))
-                                        .foregroundStyle(.white)
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 10)
-                                        .background(Color.purple.opacity(0.34), in: RoundedRectangle(cornerRadius: 12))
-                                }
-                            }
-                            .padding(14)
-                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
-                            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.purple.opacity(0.42), lineWidth: 1))
-                        }
-                    }
-                    .padding(16)
-                }
-            }
-            .navigationTitle(category.title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Đóng") { dismiss() }
-                        .foregroundStyle(.white)
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
     }
 }
