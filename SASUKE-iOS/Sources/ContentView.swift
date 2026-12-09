@@ -6,6 +6,7 @@ import Security
 private let keyWebsiteURL = URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/")!
 private let keyWebsiteHost = "tinhbatluc-key.hk5ypn8wvy-437.workers.dev"
 private let keyVerifyURL = URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/api/verify")!
+private let keyNativeVerifyURL = URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/api/native/verify")!
 
 private enum SASUKEFeaturePatchManager {
     private struct Backup: Codable {
@@ -130,6 +131,53 @@ private enum SASUKEKeychain {
         return key
     }
 
+    static func saveDeviceID(_ value: String) -> Bool { saveValue(value, account: "device-id") }
+    static func loadDeviceID() -> String? { loadValue(account: "device-id") }
+    static func saveSessionToken(_ value: String) -> Bool { saveValue(value, account: "session-token") }
+    static func loadSessionToken() -> String? { loadValue(account: "session-token") }
+
+    private static func saveValue(_ value: String, account: String) -> Bool {
+        guard !value.isEmpty else { return false }
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        let data = Data(value.utf8)
+        let status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if status == errSecSuccess { return true }
+        var item = query
+        item[kSecValueData as String] = data
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+    }
+
+    private static func loadValue(account: String) -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    static func deleteDeviceID() { deleteValue(account: "device-id") }
+    static func deleteSessionToken() { deleteValue(account: "session-token") }
+
+    private static func deleteValue(account: String) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+
     static func delete() {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -161,6 +209,8 @@ struct ContentView: View {
                     keyEnd: keyExpiry,
                     onLogout: {
                         SASUKEKeychain.delete()
+                        SASUKEKeychain.deleteDeviceID()
+                        SASUKEKeychain.deleteSessionToken()
                         UserDefaults.standard.removeObject(forKey: "sasuke.key.expiry")
                         withAnimation(.easeInOut(duration: 0.35)) {
                             isAuthenticated = false
@@ -171,13 +221,8 @@ struct ContentView: View {
                 )
                 .transition(.opacity.combined(with: .move(edge: .trailing)))
             } else {
-                KeyWebsiteView { verifiedKey, expiry in
-                    guard SASUKEKeychain.save(verifiedKey) else { return }
-                    keyExpiry = expiry
-                    if let expiry { UserDefaults.standard.set(expiry.timeIntervalSince1970, forKey: "sasuke.key.expiry") }
-                    withAnimation(.spring(response: 0.55, dampingFraction: 0.86)) {
-                        isAuthenticated = true
-                    }
+                KeyWebsiteView { verifiedKey, expiry, deviceID in
+                    Task { await activateKey(verifiedKey, deviceID: deviceID, fallbackExpiry: expiry) }
                 }
                 .id(authPageID)
                 .ignoresSafeArea(edges: .bottom)
@@ -191,44 +236,80 @@ struct ContentView: View {
     }
 
     @MainActor
+    private func activateKey(_ key: String, deviceID: String, fallbackExpiry: Date?) async {
+        isCheckingSavedKey = true
+        do {
+            let token = try await requestNativeSession(key: key, deviceID: deviceID)
+            guard SASUKEKeychain.save(key),
+                  SASUKEKeychain.saveDeviceID(deviceID),
+                  SASUKEKeychain.saveSessionToken(token) else {
+                throw NSError(domain: "SASUKEKeychain", code: 1)
+            }
+            keyExpiry = fallbackExpiry
+            if let fallbackExpiry {
+                UserDefaults.standard.set(fallbackExpiry.timeIntervalSince1970, forKey: "sasuke.key.expiry")
+            }
+            withAnimation(.spring(response: 0.55, dampingFraction: 0.86)) {
+                isAuthenticated = true
+            }
+            isCheckingSavedKey = false
+        } catch {
+            isCheckingSavedKey = false
+            authPageID = UUID()
+        }
+    }
+
+    @MainActor
     private func restoreSavedKey() async {
-        guard let savedKey = SASUKEKeychain.load() else {
+        guard let savedKey = SASUKEKeychain.load(),
+              let deviceID = SASUKEKeychain.loadDeviceID() else {
             isCheckingSavedKey = false
             return
         }
 
         do {
-            var request = URLRequest(url: keyVerifyURL)
-            request.httpMethod = "POST"
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.timeoutInterval = 20
-            request.httpBody = try JSONSerialization.data(withJSONObject: ["key": savedKey])
-
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard let http = response as? HTTPURLResponse,
-                  (200...299).contains(http.statusCode),
-                  let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let ok = json["ok"] as? Bool,
-                  ok else {
-                SASUKEKeychain.delete()
-                isCheckingSavedKey = false
-                return
+            let token = try await requestNativeSession(key: savedKey, deviceID: deviceID)
+            guard SASUKEKeychain.saveSessionToken(token) else {
+                throw NSError(domain: "SASUKEKeychain", code: 2)
             }
-
-            keyExpiry = parseKeyExpiry(json) ?? (UserDefaults.standard.object(forKey: "sasuke.key.expiry") as? Double).map { Date(timeIntervalSince1970: $0) }
-            if let keyExpiry { UserDefaults.standard.set(keyExpiry.timeIntervalSince1970, forKey: "sasuke.key.expiry") }
+            keyExpiry = (UserDefaults.standard.object(forKey: "sasuke.key.expiry") as? Double)
+                .map { Date(timeIntervalSince1970: $0) }
             isAuthenticated = true
-            isCheckingSavedKey = false
         } catch {
-            // Không mở khóa khi không thể xác minh với máy chủ.
-            // Giữ KEY đã lưu để người dùng có thể thử lại sau.
-            isCheckingSavedKey = false
+            // Khi máy chủ từ chối KEY (hết hạn/thu hồi/thiết bị khác), yêu cầu xác thực lại.
+            SASUKEKeychain.delete()
+            SASUKEKeychain.deleteDeviceID()
+            SASUKEKeychain.deleteSessionToken()
+            UserDefaults.standard.removeObject(forKey: "sasuke.key.expiry")
         }
+        isCheckingSavedKey = false
+    }
+
+    private func requestNativeSession(key: String, deviceID: String) async throws -> String {
+        var request = URLRequest(url: keyNativeVerifyURL)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 20
+        request.httpBody = try JSONSerialization.data(withJSONObject: [
+            "key": key,
+            "deviceId": deviceID
+        ])
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse,
+              (200...299).contains(http.statusCode),
+              let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              json["ok"] as? Bool == true,
+              let token = json["token"] as? String,
+              !token.isEmpty else {
+            throw NSError(domain: "SASUKEKeyVerification", code: 3)
+        }
+        return token
     }
 }
 
 private struct KeyWebsiteView: UIViewRepresentable {
-    let onAuthenticationSuccess: (String, Date?) -> Void
+    let onAuthenticationSuccess: (String, Date?, String) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onAuthenticationSuccess: onAuthenticationSuccess)
@@ -280,7 +361,7 @@ private struct KeyWebsiteView: UIViewRepresentable {
                     return null;
                 }
                 expiry = findExpiry(json, 0);
-                window.webkit.messageHandlers.sasukeKeySuccess.postMessage({ status: "success", key: pendingKey, expiry: expiry });
+                window.webkit.messageHandlers.sasukeKeySuccess.postMessage({ status: "success", key: pendingKey, expiry: expiry, deviceId: localStorage.getItem("TBL_DEVICE_ID") || "" });
             }
 
             var originalFetch = window.fetch;
@@ -345,9 +426,9 @@ private struct KeyWebsiteView: UIViewRepresentable {
     func updateUIView(_ webView: WKWebView, context: Context) {}
 
     final class Coordinator: NSObject, WKScriptMessageHandler {
-        private let onAuthenticationSuccess: (String, Date?) -> Void
+        private let onAuthenticationSuccess: (String, Date?, String) -> Void
 
-        init(onAuthenticationSuccess: @escaping (String, Date?) -> Void) {
+        init(onAuthenticationSuccess: @escaping (String, Date?, String) -> Void) {
             self.onAuthenticationSuccess = onAuthenticationSuccess
         }
 
@@ -358,11 +439,13 @@ private struct KeyWebsiteView: UIViewRepresentable {
                   let payload = message.body as? [String: Any],
                   payload["status"] as? String == "success",
                   let key = payload["key"] as? String,
-                  !key.isEmpty else { return }
+                  !key.isEmpty,
+                  let deviceID = payload["deviceId"] as? String,
+                  deviceID.range(of: "^[a-fA-F0-9]{48,128}$", options: .regularExpression) != nil else { return }
             let expiry = KeyWebsiteView.parseExpiry(payload["expiry"])
 
             DispatchQueue.main.async {
-                self.onAuthenticationSuccess(key, expiry)
+                self.onAuthenticationSuccess(key, expiry, deviceID)
             }
         }
     }
