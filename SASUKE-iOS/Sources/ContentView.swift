@@ -1,606 +1,905 @@
+// SASUKE UI build refresh: 2026-12-09
 import SwiftUI
-import UIKit
+import WebKit
+import Security
 
-// ============================================================
-//  SASUKE iOS – SwiftUI (iOS 16+)
-//  Cần thêm ảnh nền vào Assets.xcassets với tên: "SasukeBG"
-// ============================================================
+private let keyWebsiteURL = URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/")!
+private let keyWebsiteHost = "tinhbatluc-key.hk5ypn8wvy-437.workers.dev"
+private let keyVerifyURL = URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/api/verify")!
 
-// CÁCH DÙNG trong app có sẵn (không có @main ở file này, nên không đụng App của bạn):
-//
-//   WindowGroup {
-//       SasukeRootView(
-//           username: "𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄",
-//           keyEnd: Date().addingTimeInterval(86400),   // nil = "--:--:--"
-//           onMenu: { menu in                            // .account / .settings / .help
-//               // điều hướng sang màn của bạn ở đây
-//           }
-//       )
-//       .preferredColorScheme(.dark)
-//   }
-//
-// Hoặc nhúng ở bất kỳ đâu: NavigationStack { SasukeRootView(...) }
+private enum SASUKEKeychain {
+    private static let service = "com.sasuke.key-auth"
+    private static let account = "verified-key"
 
-// MARK: - Theme
+    @discardableResult
+    static func save(_ key: String) -> Bool {
+        guard !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        let data = Data(key.utf8)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        let update: [String: Any] = [kSecValueData as String: data]
+        let status = SecItemUpdate(query as CFDictionary, update as CFDictionary)
+        if status == errSecSuccess { return true }
+        var item = query
+        item[kSecValueData as String] = data
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+    }
 
-extension Color {
-    static let neon = Color(red: 0.66, green: 0.33, blue: 0.97)
-    static let neonPink = Color(red: 0.85, green: 0.27, blue: 0.94)
-    static let cardFill = Color(red: 0.10, green: 0.05, blue: 0.19).opacity(0.62)
-    static let subText = Color(red: 0.79, green: 0.72, blue: 0.90)
-    static let lavender = Color(red: 0.85, green: 0.71, blue: 1.0)
+    static func load() -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data,
+              let key = String(data: data, encoding: .utf8),
+              !key.isEmpty else { return nil }
+        return key
+    }
+
+    static func delete() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
 }
 
-/// Số ngẫu nhiên cố định theo (i, seed) để hạt lửa không nhảy lung tung
-func rnd(_ i: Int, _ s: Double) -> Double {
-    let x = sin(Double(i) * 12.9898 + s * 78.233) * 43758.5453
-    return x - floor(x)
-}
-
-enum SasukeMenu { case account, settings, help }
-
-enum AppTab: Int, CaseIterable {
-    case home, account, settings, help
-    var title: String { ["Trang chủ", "Tài khoản", "Cài đặt", "Trợ giúp"][rawValue] }
-    var icon: String { ["house.fill", "person.crop.circle.fill", "gearshape.fill", "questionmark.circle.fill"][rawValue] }
-}
-
-// MARK: - Root
-
-struct SasukeRootView: View {
-    @State private var tab: AppTab = .home
-    @State private var toast: String?
-    /// Đặt mốc hết hạn key, ví dụ: Date().addingTimeInterval(86400). nil = "--:--:--"
-    var username: String = "𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄"
-    var keyEnd: Date? = nil
-    var onMenu: (SasukeMenu) -> Void = { _ in }
+struct ContentView: View {
+    @State private var isAuthenticated = false
+    @State private var isCheckingSavedKey = true
+    @State private var authPageID = UUID()
+    @State private var keyExpiry: Date?
 
     var body: some View {
-        ZStack {
-            BackgroundView().ignoresSafeArea()
-            VStack(spacing: 0) {
-                Group {
-                    if tab == .home {
-                        HomeView(keyEnd: keyEnd, username: username, onMenu: onMenu, open: showToast)
-                    } else {
-                        Text(tab.title)
-                            .font(.system(size: 28, weight: .bold, design: .serif)).italic()
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        Group {
+            if isCheckingSavedKey {
+                ZStack {
+                    Color.black.ignoresSafeArea()
+                    ProgressView("Đang kiểm tra KEY...")
+                        .tint(.purple)
+                        .foregroundStyle(.white)
+                }
+            } else if isAuthenticated {
+                SasukeRootView(
+                    username: "𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄",
+                    keyEnd: keyExpiry,
+                    onLogout: {
+                        SASUKEKeychain.delete()
+                        UserDefaults.standard.removeObject(forKey: "sasuke.key.expiry")
+                        withAnimation(.easeInOut(duration: 0.35)) {
+                            isAuthenticated = false
+                            keyExpiry = nil
+                            authPageID = UUID()
+                        }
+                    }
+                )
+                .transition(.opacity.combined(with: .move(edge: .trailing)))
+            } else {
+                KeyWebsiteView { verifiedKey, expiry in
+                    guard SASUKEKeychain.save(verifiedKey) else { return }
+                    keyExpiry = expiry
+                    if let expiry { UserDefaults.standard.set(expiry.timeIntervalSince1970, forKey: "sasuke.key.expiry") }
+                    withAnimation(.spring(response: 0.55, dampingFraction: 0.86)) {
+                        isAuthenticated = true
                     }
                 }
-                TabBar(selection: $tab) { showToast("Chuyển tới: \($0.title)") }
-            }
-            if let toast {
-                ToastView(text: toast)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .padding(.top, 60)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                    .allowsHitTesting(false)
+                .id(authPageID)
+                .ignoresSafeArea(edges: .bottom)
+                .transition(.opacity)
             }
         }
+        .task {
+            await restoreSavedKey()
+        }
+        .preferredColorScheme(.dark)
     }
 
-    func showToast(_ text: String) {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        withAnimation(.spring()) { toast = text }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
-            withAnimation { toast = nil }
+    @MainActor
+    private func restoreSavedKey() async {
+        guard let savedKey = SASUKEKeychain.load() else {
+            isCheckingSavedKey = false
+            return
+        }
+
+        do {
+            var request = URLRequest(url: keyVerifyURL)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.timeoutInterval = 20
+            request.httpBody = try JSONSerialization.data(withJSONObject: ["key": savedKey])
+
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse,
+                  (200...299).contains(http.statusCode),
+                  let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let ok = json["ok"] as? Bool,
+                  ok else {
+                SASUKEKeychain.delete()
+                isCheckingSavedKey = false
+                return
+            }
+
+            keyExpiry = parseKeyExpiry(json) ?? (UserDefaults.standard.object(forKey: "sasuke.key.expiry") as? Double).map { Date(timeIntervalSince1970: $0) }
+            if let keyExpiry { UserDefaults.standard.set(keyExpiry.timeIntervalSince1970, forKey: "sasuke.key.expiry") }
+            isAuthenticated = true
+            isCheckingSavedKey = false
+        } catch {
+            // Không mở khóa khi không thể xác minh với máy chủ.
+            // Giữ KEY đã lưu để người dùng có thể thử lại sau.
+            isCheckingSavedKey = false
         }
     }
 }
 
-struct ToastView: View {
-    let text: String
+private struct KeyWebsiteView: UIViewRepresentable {
+    let onAuthenticationSuccess: (String, Date?) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onAuthenticationSuccess: onAuthenticationSuccess)
+    }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let contentController = WKUserContentController()
+        let successScript = """
+        (function() {
+            if (window.__sasukeKeyBridge) return;
+            window.__sasukeKeyBridge = true;
+            var sent = false;
+            var pendingKey = "";
+
+            function remember(value) {
+                if (!value) return;
+                try {
+                    var body = typeof value === "string" ? JSON.parse(value) : value;
+                    if (body && typeof body.key === "string" && body.key.trim()) {
+                        pendingKey = body.key.trim();
+                    }
+                } catch (_) {}
+            }
+
+            document.addEventListener("input", function(event) {
+                var el = event.target;
+                if (el && el.value && el.matches("input,textarea")) {
+                    if (el.type === "password" || /key|code|license|serial/i.test((el.name || "") + " " + (el.id || "") + " " + (el.placeholder || ""))) {
+                        pendingKey = el.value.trim();
+                    }
+                }
+            }, true);
+
+            function notifySuccess(json) {
+                if (sent || !pendingKey) return;
+                sent = true;
+                var expiry = null;
+                var expiryKeys = ["expiresAt","expires_at","expiry","expires","expiration","expirationDate","expiration_date","validUntil","valid_until","endDate","end_date","expireAt","expire_at","expiresOn","expires_on"];
+                function findExpiry(value, depth) {
+                    if (!value || typeof value !== "object" || depth > 5) return null;
+                    for (var i = 0; i < expiryKeys.length; i++) {
+                        if (value[expiryKeys[i]] != null) return value[expiryKeys[i]];
+                    }
+                    var nested = ["data","result","key","license","record","payload"];
+                    for (var j = 0; j < nested.length; j++) {
+                        var found = findExpiry(value[nested[j]], depth + 1);
+                        if (found != null) return found;
+                    }
+                    return null;
+                }
+                expiry = findExpiry(json, 0);
+                window.webkit.messageHandlers.sasukeKeySuccess.postMessage({ status: "success", key: pendingKey, expiry: expiry });
+            }
+
+            var originalFetch = window.fetch;
+            if (originalFetch) {
+                window.fetch = function(input, init) {
+                    var url = typeof input === "string" ? input : (input && input.url) || "";
+                    var body = init && init.body;
+                    if (url.indexOf("/api/verify") !== -1 && body) remember(body);
+                    return originalFetch.apply(this, arguments).then(function(response) {
+                        if (url.indexOf("/api/verify") !== -1) {
+                            response.clone().json().then(function(json) {
+                                if (json && (json.ok === true || json.success === true || json.valid === true)) notifySuccess(json);
+                            }).catch(function() {});
+                        }
+                        return response;
+                    });
+                };
+            }
+
+            var originalOpen = XMLHttpRequest.prototype.open;
+            var originalSend = XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.open = function(method, url) {
+                this.__sasukeVerifyRequest = String(url).indexOf("/api/verify") !== -1;
+                return originalOpen.apply(this, arguments);
+            };
+            XMLHttpRequest.prototype.send = function(body) {
+                if (this.__sasukeVerifyRequest && body) remember(body);
+                if (this.__sasukeVerifyRequest) {
+                    this.addEventListener("load", function() {
+                        try {
+                            var json = JSON.parse(this.responseText);
+                            if (json && (json.ok === true || json.success === true || json.valid === true)) notifySuccess(json);
+                        } catch (_) {}
+                    });
+                }
+                return originalSend.apply(this, arguments);
+            };
+
+            var observer = new MutationObserver(function() {
+                if (!pendingKey || sent || !document.body) return;
+                var text = document.body.innerText || "";
+                if (/xác thực thành công|key hợp lệ|đã kích hoạt|verification successful|successfully verified/i.test(text)) notifySuccess();
+            });
+            if (document.documentElement) observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+        })();
+        """
+        contentController.addUserScript(
+            WKUserScript(source: successScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+        )
+        contentController.add(context.coordinator, name: "sasukeKeySuccess")
+
+        let configuration = WKWebViewConfiguration()
+        configuration.userContentController = contentController
+
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.allowsBackForwardNavigationGestures = true
+        webView.load(URLRequest(url: keyWebsiteURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30))
+        return webView
+    }
+
+    func updateUIView(_ webView: WKWebView, context: Context) {}
+
+    final class Coordinator: NSObject, WKScriptMessageHandler {
+        private let onAuthenticationSuccess: (String, Date?) -> Void
+
+        init(onAuthenticationSuccess: @escaping (String, Date?) -> Void) {
+            self.onAuthenticationSuccess = onAuthenticationSuccess
+        }
+
+        func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard message.name == "sasukeKeySuccess",
+                  message.frameInfo.isMainFrame,
+                  message.frameInfo.securityOrigin.host == keyWebsiteHost,
+                  let payload = message.body as? [String: Any],
+                  payload["status"] as? String == "success",
+                  let key = payload["key"] as? String,
+                  !key.isEmpty else { return }
+            let expiry = KeyWebsiteView.parseExpiry(payload["expiry"])
+
+            DispatchQueue.main.async {
+                self.onAuthenticationSuccess(key, expiry)
+            }
+        }
+    }
+
+    static func parseExpiry(_ value: Any?) -> Date? {
+        guard let value, !(value is NSNull) else { return nil }
+        if let dictionary = value as? [String: Any] {
+            let keys = ["expiresAt","expires_at","expiry","expires","expiration","expirationDate","expiration_date","validUntil","valid_until","endDate","end_date","expireAt","expire_at","expiresOn","expires_on"]
+            for key in keys {
+                if let date = parseExpiry(dictionary[key]) { return date }
+            }
+            for key in ["data","result","key","license","record","payload"] {
+                if let date = parseExpiry(dictionary[key]) { return date }
+            }
+            return nil
+        }
+        if let number = value as? NSNumber {
+            let raw = number.doubleValue
+            return Date(timeIntervalSince1970: raw > 10_000_000_000 ? raw / 1000 : raw)
+        }
+        guard let string = value as? String else { return nil }
+        if let number = Double(string) {
+            return Date(timeIntervalSince1970: number > 10_000_000_000 ? number / 1000 : number)
+        }
+        let iso = ISO8601DateFormatter()
+        if let date = iso.date(from: string) { return date }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        for format in ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss.SSSZ", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd"] {
+            formatter.dateFormat = format
+            if let date = formatter.date(from: string) { return date }
+        }
+        return nil
+    }
+}
+
+private func parseKeyExpiry(_ json: [String: Any]) -> Date? {
+    KeyWebsiteView.parseExpiry(json)
+}
+
+private enum SASUKETab: String, CaseIterable {
+    case functions = "Chức năng"
+    case settings = "Cài đặt"
+
+    var icon: String {
+        switch self {
+        case .functions: return "square.grid.2x2.fill"
+        case .settings: return "gearshape.fill"
+        }
+    }
+}
+
+private struct PurpleWisps: View {
     var body: some View {
-        Text(text)
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 18).padding(.vertical, 10)
-            .background(Color(red: 0.16, green: 0.06, blue: 0.31).opacity(0.95), in: Capsule())
-            .overlay(Capsule().stroke(Color.neon))
-            .shadow(color: .neon, radius: 12)
+        TimelineView(.animation) { timeline in
+            Canvas { ctx, size in
+                let t = timeline.date.timeIntervalSinceReferenceDate
+                for i in 0..<9 {
+                    let phase = t * 0.42 + Double(i) * 0.82
+                    let y = size.height * (0.18 + CGFloat(i) * 0.085)
+                    let drift = CGFloat(sin(phase) * 48)
+                    var path = Path()
+                    path.move(to: CGPoint(x: -45, y: y + drift))
+                    path.addCurve(to: CGPoint(x: size.width + 45, y: y - drift),
+                                  control1: CGPoint(x: size.width * 0.28, y: y - 90 + drift),
+                                  control2: CGPoint(x: size.width * 0.72, y: y + 90 - drift))
+                    ctx.drawLayer { layer in
+                        layer.addFilter(.blur(radius: 18))
+                        layer.stroke(path, with: .color(Color.purple.opacity(0.30)),
+                                     style: StrokeStyle(lineWidth: 22, lineCap: .round))
+                    }
+                    ctx.stroke(path, with: .color(Color.purple.opacity(0.18)),
+                               style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                }
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 
-// MARK: - Background (ảnh + mắt/trăng phát sáng + lửa + sương)
-
-struct BackgroundView: View {
+private struct MysticMist: View {
+    @State private var drift = false
     @State private var breathe = false
+
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                Color.black
-                Image("SasukeBG")
-                    .resizable().scaledToFill()
-                    .frame(width: geo.size.width, height: geo.size.height)
-                    .overlay(GlowSpots())
-                    .clipped()
-                    .scaleEffect(breathe ? 1.07 : 1.0)
-                FireView().blendMode(.screen)
-                LinearGradient(colors: [.black.opacity(0.5), .clear, .clear, .black.opacity(0.65)],
-                               startPoint: .top, endPoint: .bottom)
+                ForEach(0..<7, id: \.self) { index in
+                    Ellipse()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(0.015),
+                                    Color(red: 0.72, green: 0.56, blue: 1).opacity(0.26),
+                                    Color(red: 0.42, green: 0.20, blue: 0.78).opacity(0.18),
+                                    .clear
+                                ],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(
+                            width: geo.size.width * (0.72 + CGFloat(index % 3) * 0.20),
+                            height: 54 + CGFloat(index % 3) * 32
+                        )
+                        .blur(radius: 19 + CGFloat(index % 3) * 8)
+                        .rotationEffect(.degrees(index.isMultiple(of: 2) ? -9 : 8))
+                        .offset(
+                            x: (drift ? 1 : -1) * (65 + CGFloat(index * 18)),
+                            y: geo.size.height * (0.16 + CGFloat(index) * 0.105)
+                        )
+                        .opacity(breathe ? 1.0 : 0.72)
+                }
+
+                ForEach(0..<4, id: \.self) { index in
+                    Ellipse()
+                        .fill(Color(red: 0.78, green: 0.55, blue: 1).opacity(0.16))
+                        .frame(width: geo.size.width * 0.82, height: 34)
+                        .blur(radius: 29)
+                        .offset(
+                            x: drift ? geo.size.width * 0.32 : -geo.size.width * 0.32,
+                            y: geo.size.height * (0.28 + CGFloat(index) * 0.19)
+                        )
+                        .opacity(breathe ? 1.0 : 0.62)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+            .allowsHitTesting(false)
+            .onAppear {
+                withAnimation(.easeInOut(duration: 13).repeatForever(autoreverses: true)) {
+                    drift = true
+                }
+                withAnimation(.easeInOut(duration: 5.5).repeatForever(autoreverses: true)) {
+                    breathe = true
+                }
             }
         }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 16).repeatForever(autoreverses: true)) { breathe = true }
-        }
+        .ignoresSafeArea()
         .allowsHitTesting(false)
     }
 }
 
-/// Vầng sáng nhấp nháy ở mắt và mặt trăng (toạ độ theo tỉ lệ ảnh)
-struct GlowSpots: View {
-    struct Spot { let x, y, size: Double; let color: Color; let dur, delay: Double }
-    @State private var on = false
-    let spots: [Spot] = [
-        Spot(x: 0.31, y: 0.28, size: 0.62, color: Color(red: 0.7, green: 0.45, blue: 1), dur: 7, delay: 0),
-        Spot(x: 0.40, y: 0.06, size: 0.50, color: Color(red: 0.7, green: 0.45, blue: 1), dur: 7, delay: 3),
-        Spot(x: 0.789, y: 0.342, size: 0.15, color: Color(red: 1, green: 0.2, blue: 0.35), dur: 2.8, delay: 0),
-        Spot(x: 0.812, y: 0.116, size: 0.17, color: Color(red: 0.9, green: 0.75, blue: 1), dur: 3.6, delay: 0.6),
-        Spot(x: 0.381, y: 0.206, size: 0.09, color: Color(red: 1, green: 0.2, blue: 0.35), dur: 2.8, delay: 1),
-    ]
-    var body: some View {
-        GeometryReader { g in
-            ForEach(spots.indices, id: \.self) { i in
-                let s = spots[i]
-                let d = g.size.width * s.size
-                Circle()
-                    .fill(RadialGradient(colors: [s.color.opacity(0.9), s.color.opacity(0.3), .clear],
-                                         center: .center, startRadius: 0, endRadius: d / 2))
-                    .frame(width: d, height: d)
-                    .position(x: g.size.width * s.x, y: g.size.height * s.y)
-                    .scaleEffect(on ? 1.25 : 0.75)
-                    .opacity(on ? 1 : 0.25)
-                    .blendMode(.screen)
-                    .animation(.easeInOut(duration: s.dur).repeatForever(autoreverses: true).delay(s.delay), value: on)
-            }
-        }
-        .onAppear { on = true }
-    }
-}
-
-/// Lửa tím bốc lên + tàn lửa
-struct FireView: View {
-    var body: some View {
-        TimelineView(.animation) { tl in
-            Canvas { ctx, size in
-                let t = tl.date.timeIntervalSinceReferenceDate
-                ctx.blendMode = .plusLighter
-                for i in 0..<70 {
-                    let phase = (t * (0.03 + rnd(i, 1) * 0.05) + rnd(i, 2)).truncatingRemainder(dividingBy: 1)
-                    let zone = rnd(i, 3)
-                    var bx = rnd(i, 4) * size.width
-                    var startY = size.height * 1.05
-                    var rise = size.height * 0.55
-                    if zone > 0.5 {
-                        bx = (zone < 0.75 ? rnd(i, 4) * 0.28 : 0.72 + rnd(i, 4) * 0.28) * size.width
-                        startY = size.height * (0.7 + rnd(i, 5) * 0.35)
-                        rise = size.height * 0.4
-                    }
-                    let x = bx + sin(t * 0.8 + rnd(i, 6) * 6) * 18
-                    let y = startY - phase * rise
-                    let r = (50 + rnd(i, 7) * 80) * (0.7 + phase * 0.9) / 2
-                    let a = sin(phase * .pi) * 0.24
-                    let col = rnd(i, 8) < 0.3 ? Color.neonPink : Color(red: 0.6, green: 0.28, blue: 1)
-                    ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)),
-                             with: .radialGradient(Gradient(colors: [col.opacity(a), .clear]),
-                                                   center: CGPoint(x: x, y: y), startRadius: 0, endRadius: r))
-                }
-                for i in 0..<50 {
-                    let phase = (t * (0.05 + rnd(i, 11) * 0.08) + rnd(i, 12)).truncatingRemainder(dividingBy: 1)
-                    let x = rnd(i, 13) * size.width + sin(t + rnd(i, 14) * 6) * 12
-                    let y = size.height * (1.02 - phase * 1.05)
-                    let r = 1 + rnd(i, 15) * 1.6
-                    let flick = 0.4 + 0.5 * sin(t * 3 + rnd(i, 16) * 6)
-                    ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)),
-                             with: .color(Color(red: 0.91, green: 0.78, blue: 1).opacity(flick)))
-                }
-            }
-        }
-        .allowsHitTesting(false)
-    }
-}
-
-// MARK: - Sharingan
-
-struct TomoeShape: Shape {
+private struct SharinganTomoe: Shape {
     func path(in rect: CGRect) -> Path {
-        let s = rect.width / 100
-        func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: rect.midX + x * s, y: rect.midY + y * s) }
-        var p = Path()
-        p.addEllipse(in: CGRect(x: rect.midX - 6.5 * s, y: rect.midY - 28.5 * s, width: 13 * s, height: 13 * s))
-        p.move(to: pt(5.5, -24))
-        p.addCurve(to: pt(3.5, -5), control1: pt(13, -20), control2: pt(13, -9))
-        p.addCurve(to: pt(2, -19), control1: pt(9, -11), control2: pt(8, -17))
-        p.closeSubpath()
-        return p
+        var path = Path()
+        path.move(to: CGPoint(x: rect.width * 0.52, y: rect.height * 0.02))
+        path.addCurve(
+            to: CGPoint(x: rect.width * 0.78, y: rect.height * 0.72),
+            control1: CGPoint(x: rect.width * 1.02, y: rect.height * 0.20),
+            control2: CGPoint(x: rect.width * 0.98, y: rect.height * 0.58)
+        )
+        path.addCurve(
+            to: CGPoint(x: rect.width * 0.18, y: rect.height * 0.62),
+            control1: CGPoint(x: rect.width * 0.55, y: rect.height * 0.96),
+            control2: CGPoint(x: rect.width * 0.18, y: rect.height * 0.98)
+        )
+        path.addCurve(
+            to: CGPoint(x: rect.width * 0.52, y: rect.height * 0.02),
+            control1: CGPoint(x: rect.width * 0.52, y: rect.height * 0.38),
+            control2: CGPoint(x: rect.width * 0.18, y: rect.height * 0.20)
+        )
+        path.closeSubpath()
+        return path
     }
 }
 
-struct SharinganView: View {
-    var size: CGFloat = 50
+private struct SharinganEyeView: View {
+    var size: CGFloat = 34
+    @State private var rotating = false
+    @State private var pulsing = false
+
     var body: some View {
-        TimelineView(.animation) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate
-            let cycle = t.truncatingRemainder(dividingBy: 5) / 5
-            let p = min(cycle / 0.65, 1.0)
-            let angle = (1 - pow(1 - p, 3)) * 720           // xoay nhanh rồi chậm dần, nghỉ
-            let pulse = (sin(t * 2.4) + 1) / 2
-            let ring = t.truncatingRemainder(dividingBy: 2.6) / 2.6
-            let dark = Color(red: 0.07, green: 0.01, blue: 0.04)
-            ZStack {
-                Circle().stroke(Color(red: 1, green: 0.16, blue: 0.33), lineWidth: 2)
-                    .scaleEffect(1 + ring * 0.45).opacity(0.9 - ring * 0.9)
-                Circle().fill(RadialGradient(
-                    colors: [Color(red: 1, green: 0.35, blue: 0.47), Color(red: 0.85, green: 0.08, blue: 0.24), Color(red: 0.43, green: 0.04, blue: 0.13)],
-                    center: .center, startRadius: 0, endRadius: size / 2))
-                Circle().stroke(dark, lineWidth: 1.5)
-                Circle().stroke(dark, lineWidth: 1).padding(size * 0.16)
-                ZStack {
-                    ForEach(0..<3, id: \.self) { i in
-                        TomoeShape().fill(dark).rotationEffect(.degrees(Double(i) * 120))
-                    }
-                }
-                .rotationEffect(.degrees(angle))
-                Circle().fill(dark).frame(width: size * 0.15, height: size * 0.15)
-            }
-            .shadow(color: Color.red.opacity(0.5 + 0.5 * pulse), radius: 4 + 8 * pulse)
-        }
-        .frame(width: size, height: size)
-    }
-}
+        ZStack {
+            Circle()
+                .fill(Color.red.opacity(pulsing ? 0.34 : 0.18))
+                .frame(width: size * 1.28, height: size * 1.28)
+                .blur(radius: size * 0.22)
 
-struct UchihaFan: View {
-    var size: CGFloat = 26
-    var body: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                Circle().fill(Color(red: 0.71, green: 0.07, blue: 0.18))
-                Circle().trim(from: 0, to: 0.5).fill(Color(white: 0.95))
-                Circle().fill(Color(white: 0.95)).frame(width: size * 0.25)
-            }
-            .frame(width: size, height: size)
-            RoundedRectangle(cornerRadius: 2).fill(Color(white: 0.8)).frame(width: size * 0.16, height: size * 0.3)
-        }
-    }
-}
-
-// MARK: - Fonts (chỉnh ở đây nếu bạn có font riêng)
-
-enum SasukeFonts {
-    /// Tên PostScript của font chữ brush "SASUKE" (đã thêm vào project + Info.plist). Không có thì dùng font hệ thống.
-    static let brushName = "PermanentMarker-Regular"
-    /// Font chữ tiêu đề "Sẵn sàng khám phá?". Để trống = New York nghiêng.
-    static let scriptName = ""
-    static func brush(_ s: CGFloat) -> Font {
-        UIFont(name: brushName, size: s) != nil ? .custom(brushName, size: s) : .system(size: s, weight: .black).italic()
-    }
-    static func script(_ s: CGFloat) -> Font {
-        (!scriptName.isEmpty && UIFont(name: scriptName, size: s) != nil) ? .custom(scriptName, size: s) : .system(size: s, weight: .bold, design: .serif).italic()
-    }
-}
-
-// MARK: - Components
-
-struct SpinBorder: View {
-    let radius: CGFloat
-    var period: Double = 4
-    var body: some View {
-        TimelineView(.animation) { tl in
-            let a = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period * 360
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(AngularGradient(colors: [.clear, .clear, Color.neonPink, .white, .clear],
-                                              center: .center, angle: .degrees(a)), lineWidth: 2)
-        }
-        .allowsHitTesting(false)
-    }
-}
-
-struct GlowCard<Content: View>: View {
-    var radius: CGFloat = 24
-    let content: Content
-    init(radius: CGFloat = 24, @ViewBuilder content: () -> Content) {
-        self.radius = radius
-        self.content = content()
-    }
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        content
-            .background(shape.fill(Color.cardFill).background(.ultraThinMaterial, in: shape))
-            .overlay(shape.strokeBorder(Color(red: 0.62, green: 0.32, blue: 1).opacity(0.9), lineWidth: 1.5))
-            .overlay(shape.inset(by: 3).strokeBorder(Color.neon.opacity(0.18), lineWidth: 1))
-            .overlay(SpinBorder(radius: radius))
-            .shadow(color: Color.neon.opacity(0.55), radius: 12)
-    }
-}
-
-struct PressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .brightness(configuration.isPressed ? 0.15 : 0)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
-    }
-}
-
-struct AnimatedName: View {
-    var name: String = "𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄"
-    var size: CGFloat = 13
-    var body: some View {
-        TimelineView(.animation) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate
-            let phase = t.truncatingRemainder(dividingBy: 3.2) / 3.2
-            let glow = (sin(t * 2.4) + 1) / 2
-            HStack(spacing: 2) {
-                Text(name).font(.system(size: size))
-                    .foregroundStyle(Color(white: 0.93))
-                    .overlay(
-                        GeometryReader { g in
-                            LinearGradient(colors: [.clear, .neon, .white, .neonPink, .clear],
-                                           startPoint: .leading, endPoint: .trailing)
-                                .frame(width: g.size.width * 1.2)
-                                .offset(x: -g.size.width * 1.2 + phase * g.size.width * 2.4)
+            Circle()
+                .fill(RadialGradient(
+                    colors: [Color(red: 1.0, green: 0.36, blue: 0.28), Color(red: 0.78, green: 0.02, blue: 0.08), Color(red: 0.28, green: 0.0, blue: 0.04)],
+                    center: .center,
+                    startRadius: 1,
+                    endRadius: size * 0.52
+                ))
+                .overlay(Circle().stroke(Color.black, lineWidth: max(1.2, size * 0.045)))
+                .overlay(Circle().stroke(Color.red.opacity(0.9), lineWidth: max(0.8, size * 0.025)).padding(size * 0.10))
+                .overlay {
+                    GeometryReader { geo in
+                        let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
+                        let orbit = size * 0.29
+                        ZStack {
+                            ForEach(0..<3, id: \.self) { index in
+                                let angle = Double(index) * 2 * Double.pi / 3
+                                SharinganTomoe()
+                                    .fill(Color.black)
+                                    .frame(width: size * 0.19, height: size * 0.27)
+                                    .rotationEffect(.radians(angle + .pi))
+                                    .position(
+                                        x: center.x + CGFloat(sin(angle)) * orbit,
+                                        y: center.y - CGFloat(cos(angle)) * orbit
+                                    )
+                            }
+                            Circle()
+                                .fill(Color.black)
+                                .frame(width: size * 0.23, height: size * 0.23)
+                                .position(x: center.x, y: center.y)
+                            Circle()
+                                .fill(Color.white.opacity(0.55))
+                                .frame(width: size * 0.07, height: size * 0.07)
+                                .position(x: center.x - size * 0.10, y: center.y - size * 0.11)
                         }
-                        .mask(Text(name).font(.system(size: size)))
-                    )
-                    .shadow(color: Color.neonPink.opacity(0.35 + 0.5 * glow), radius: 2 + 5 * glow)
-                Text("🪽").font(.system(size: size - 1))
-                    .rotationEffect(.degrees(sin(t * 2.6) * 10), anchor: .bottomLeading)
-                    .offset(y: -sin(t * 2.6) * 1.5)
-            }
-        }
-    }
-}
-
-struct KeyTimeText: View {
-    let end: Date?
-    private func text(_ now: Date) -> String {
-        guard let end else { return "--:--:--" }
-        let s = max(0, Int(end.timeIntervalSince(now)))
-        return String(format: "%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
-    }
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { tl in
-            let even = Int(tl.date.timeIntervalSince1970) % 2 == 0
-            Text(text(tl.date))
-                .font(.system(size: 17, weight: .heavy, design: .rounded)).monospacedDigit()
-                .foregroundStyle(Color.lavender)
-                .opacity(even ? 1 : 0.55)
-                .animation(.easeInOut(duration: 0.8), value: even)
-        }
-    }
-}
-
-struct PulseDot: View {
-    @State private var on = false
-    var body: some View {
-        Circle().fill(Color.green).frame(width: 8, height: 8)
-            .shadow(color: .green, radius: on ? 8 : 2)
-            .overlay(Circle().stroke(Color.green.opacity(0.6)).scaleEffect(on ? 2.2 : 1).opacity(on ? 0 : 1))
-            .onAppear { withAnimation(.easeOut(duration: 1.5).repeatForever(autoreverses: false)) { on = true } }
-    }
-}
-
-/// Biểu tượng tròn có quầng lửa tím xoay quanh
-struct IconBadge: View {
-    let name: String
-    var size: CGFloat = 44
-    var body: some View {
-        TimelineView(.animation) { tl in
-            let a = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 6) / 6 * 360
-            ZStack {
-                Circle().fill(RadialGradient(colors: [Color(red: 0.4, green: 0.2, blue: 0.9).opacity(0.55), .clear],
-                                             center: .center, startRadius: 0, endRadius: size * 0.8))
-                Circle().strokeBorder(AngularGradient(colors: [.clear, .neon, .neonPink, .clear],
-                                                      center: .center, angle: .degrees(a)), lineWidth: 2.5)
-                    .blur(radius: 1.5).scaleEffect(1.14)
-                Circle().strokeBorder(AngularGradient(colors: [.clear, .neonPink, .clear],
-                                                      center: .center, angle: .degrees(-a * 1.3)), lineWidth: 1.5)
-                    .scaleEffect(0.96)
-                Image(systemName: name).font(.system(size: size * 0.46, weight: .medium)).foregroundStyle(.white)
-            }
-            .frame(width: size, height: size)
-            .shadow(color: Color.neon.opacity(0.6), radius: 8)
-        }
-        .frame(width: size + 12, height: size + 12)
-    }
-}
-
-// MARK: - Home
-
-struct HeaderCard: View {
-    let keyEnd: Date?
-    let username: String
-    var body: some View {
-        GlowCard(radius: 28) {
-            HStack(spacing: 0) {
-                HStack(spacing: 9) {
-                    SharinganView(size: 38)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("SASUKE")
-                            .font(SasukeFonts.brush(32))
-                            .foregroundStyle(LinearGradient(colors: [.white, Color(red: 0.77, green: 0.65, blue: 0.96)],
-                                                            startPoint: .top, endPoint: .bottom))
-                            .shadow(color: .neon, radius: 7)
-                            .lineLimit(1).minimumScaleFactor(0.5)
-                        Text("ADMIN").font(.system(size: 8.5, weight: .semibold)).tracking(3.5)
-                            .foregroundStyle(Color.lavender)
-                        AnimatedName(name: username)
+                        .rotationEffect(.degrees(rotating ? 360 : 0))
                     }
                 }
-                .padding(.leading, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(width: size, height: size)
+                .shadow(color: .red.opacity(0.75), radius: pulsing ? size * 0.30 : size * 0.16)
+        }
+        .frame(width: size * 1.30, height: size * 1.30)
+        .onAppear {
+            withAnimation(.linear(duration: 18).repeatForever(autoreverses: false)) { rotating = true }
+            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { pulsing = true }
+        }
+        .accessibilityLabel("Sharingan")
+    }
+}
 
-                Rectangle().fill(Color.neon.opacity(0.4)).frame(width: 1).padding(.vertical, 14)
-
-                VStack(spacing: 7) {
-                    Text("✦ KEY TIME").font(.system(size: 9.5, weight: .bold)).tracking(2)
-                        .foregroundStyle(Color(red: 0.75, green: 0.52, blue: 0.99))
-                    KeyTimeText(end: keyEnd)
-                    Image(systemName: "crown.fill").font(.system(size: 14)).foregroundStyle(Color.neonPink)
-                        .shadow(color: .neonPink, radius: 6)
+private struct SasukeLogo: View {
+    @State private var shine = false
+    var body: some View {
+        Text("SASUKE")
+            .font(.custom("Georgia-BoldItalic", size: 30))
+            .foregroundStyle(.white)
+            .shadow(color: .purple, radius: 12)
+            .overlay {
+                GeometryReader { geo in
+                    Rectangle()
+                        .fill(LinearGradient(colors: [.clear, .white, .purple.opacity(0.9), .clear],
+                                             startPoint: .leading, endPoint: .trailing))
+                        .frame(width: 62)
+                        .offset(x: shine ? geo.size.width + 62 : -62)
+                        .mask { Text("SASUKE").font(.custom("Georgia-BoldItalic", size: 30)) }
                 }
-                .frame(maxWidth: .infinity)
+                .clipped()
             }
-            .frame(height: 89)
-        }
+            .onAppear {
+                withAnimation(.linear(duration: 2.8).repeatForever(autoreverses: false)) { shine = true }
+            }
     }
 }
 
-struct MenuRow: View {
-    let icon, title, subtitle: String
-    let action: () -> Void
+private struct KeyExpiryLabel: View {
+    let expiry: Date?
     var body: some View {
-        Button(action: action) {
-            GlowCard(radius: 22) {
-                HStack(spacing: 12) {
-                    IconBadge(name: icon)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
-                        Text(subtitle).font(.system(size: 12)).foregroundStyle(Color.subText)
-                            .lineLimit(1).minimumScaleFactor(0.8)
+        KeyExpiryCountdown(expiry: expiry, showDate: true)
+            .font(.system(size: 11, weight: .bold, design: .rounded))
+            .foregroundStyle(.white)
+            .multilineTextAlignment(.center)
+            .lineLimit(3)
+            .minimumScaleFactor(0.7)
+    }
+}
+
+private struct KeyExpiryCountdown: View {
+    let expiry: Date?
+    var showDate: Bool = false
+
+    var body: some View {
+        Group {
+            if let expiry {
+                TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                    let remaining = max(0, Int(expiry.timeIntervalSince(timeline.date)))
+                    if remaining == 0 {
+                        Text("KEY ĐÃ HẾT HẠN")
+                            .foregroundStyle(Color.red)
+                    } else {
+                        let days = remaining / 86_400
+                        let hours = (remaining % 86_400) / 3_600
+                        let minutes = (remaining % 3_600) / 60
+                        let seconds = remaining % 60
+                        VStack(spacing: 3) {
+                            Text("Còn \(days) ngày")
+                            Text(String(format: "%02d:%02d:%02d", hours, minutes, seconds))
+                                .monospacedDigit()
+                            if showDate {
+                                Text(expiry, format: .dateTime.day().month().year())
+                                    .font(.system(size: 9, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.68))
+                            }
+                        }
                     }
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Color.neonPink).shadow(color: .neonPink, radius: 5)
                 }
-                .padding(.leading, 12).padding(.trailing, 16).frame(height: 56)
+            } else {
+                Text("Chưa nhận được ngày hết hạn")
             }
         }
-        .buttonStyle(PressStyle())
     }
 }
 
-struct SectionTitle: View {
-    var body: some View {
-        HStack(spacing: 8) {
-            Rectangle().fill(LinearGradient(colors: [.clear, .neon], startPoint: .leading, endPoint: .trailing)).frame(height: 1.5)
-            Text("✦").font(.system(size: 8)).foregroundStyle(Color.neonPink)
-            Text("TRUNG TÂM ỨNG DỤNG").font(.system(size: 10.5, weight: .bold)).tracking(4.5)
-                .foregroundStyle(Color(red: 0.75, green: 0.35, blue: 0.95)).fixedSize()
-            Text("✦").font(.system(size: 8)).foregroundStyle(Color.neonPink)
-            Rectangle().fill(LinearGradient(colors: [.neon, .clear], startPoint: .leading, endPoint: .trailing)).frame(height: 1.5)
-        }
-    }
-}
-
-struct HomeView: View {
-    let keyEnd: Date?
-    let username: String
-    let onMenu: (SasukeMenu) -> Void
-    let open: (String) -> Void
+private struct SASUKEHomeView: View {
+    let keyExpiry: Date?
+    let onLogout: () -> Void
+    @State private var selectedTab: SASUKETab = .functions
+    @State private var glow = false
+    private let purple = Color(red: 0.66, green: 0.33, blue: 0.97)
 
     var body: some View {
-        VStack(spacing: 0) {
-            HeaderCard(keyEnd: keyEnd, username: username).padding(.horizontal, 16).padding(.top, 26)
-            Spacer(minLength: 8)
+        ZStack {
+            GeometryReader { proxy in
+                if let imagePath = Bundle.main.path(forResource: "sasuke", ofType: "PNG"),
+                   let backgroundImage = UIImage(contentsOfFile: imagePath) {
+                    Image(uiImage: backgroundImage)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .clipped()
+                } else {
+                    Color.black
+                }
+            }
+            .ignoresSafeArea()
 
-            VStack(alignment: .leading, spacing: 0) {
-                Text("CHÀO MỪNG TRỞ LẠI")
-                    .font(.system(size: 10, weight: .bold)).tracking(3.2)
-                    .foregroundStyle(Color.lavender)
-                    .overlay(alignment: .bottom) {
-                        Rectangle().fill(LinearGradient(colors: [.neon, .clear], startPoint: .leading, endPoint: .trailing))
-                            .frame(height: 1.5).offset(y: 7)
+            LinearGradient(colors: [.black.opacity(0.40), Color(red: 0.07, green: 0.01, blue: 0.15).opacity(0.66), .black.opacity(0.88)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+            PurpleWisps().ignoresSafeArea()
+            MysticMist().ignoresSafeArea()
+
+            Circle()
+                .fill(purple.opacity(glow ? 0.22 : 0.08))
+                .frame(width: 280, height: 280)
+                .blur(radius: 85)
+                .offset(x: 135, y: -300)
+                .allowsHitTesting(false)
+
+            VStack(spacing: 0) {
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 22) {
+                        header
+                        switch selectedTab {
+                        case .functions: homeContent
+                        case .settings: settingsContent
+                        }
                     }
-                Text("Sẵn sàng khám phá?")
-                    .font(SasukeFonts.script(31))
-                    .foregroundStyle(LinearGradient(colors: [.white, Color(red: 0.72, green: 0.61, blue: 0.94)],
-                                                    startPoint: .top, endPoint: .bottom))
-                    .shadow(color: Color.neon.opacity(0.8), radius: 8)
+                    .padding(.horizontal, 18)
                     .padding(.top, 14)
-                Text("Quản lý và tùy chỉnh trải nghiệm ứng dụng SASUKE.")
-                    .font(.system(size: 13.5)).foregroundStyle(Color(white: 0.86))
-                    .lineSpacing(3).frame(maxWidth: 250, alignment: .leading).padding(.top, 6)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 23)
-
-            GlowCard(radius: 22) {
-                HStack(spacing: 12) {
-                    IconBadge(name: "lock.shield.fill")
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("XÁC THỰC THÀNH CÔNG").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
-                        Text("Phiên truy cập đã được mở").font(.system(size: 12)).foregroundStyle(Color.subText)
-                    }
-                    Spacer()
-                    PulseDot()
+                    .padding(.bottom, 22)
                 }
-                .padding(.leading, 12).padding(.trailing, 18).frame(height: 58)
+                bottomBar
             }
-            .padding(.horizontal, 20).padding(.top, 12)
-
-            SectionTitle().padding(.horizontal, 22).padding(.top, 20)
-
-            VStack(spacing: 11) {
-                MenuRow(icon: "person.crop.circle", title: "Tài khoản", subtitle: "Thông tin và trạng thái phiên") { open("Đang mở: Tài khoản"); onMenu(.account) }
-                MenuRow(icon: "slider.horizontal.3", title: "Cài đặt", subtitle: "Tùy chỉnh giao diện ứng dụng") { open("Đang mở: Cài đặt"); onMenu(.settings) }
-                MenuRow(icon: "questionmark.circle", title: "Trợ giúp", subtitle: "Hướng dẫn sử dụng và hỗ trợ") { open("Đang mở: Trợ giúp"); onMenu(.help) }
-            }
-            .padding(.horizontal, 20).padding(.top, 12)
-
-            VStack(spacing: 3) {
-                HStack(spacing: 6) {
-                    Rectangle().fill(LinearGradient(colors: [.clear, .neon], startPoint: .leading, endPoint: .trailing)).frame(width: 70, height: 1)
-                    Text("✦").font(.system(size: 7)).foregroundStyle(Color.neonPink)
-                    UchihaFan(size: 15)
-                    Text("✦").font(.system(size: 7)).foregroundStyle(Color.neonPink)
-                    Rectangle().fill(LinearGradient(colors: [.neon, .clear], startPoint: .leading, endPoint: .trailing)).frame(width: 70, height: 1)
-                }
-                Text("SASUKE • iOS").font(.system(size: 8)).tracking(5).foregroundStyle(Color(red: 0.65, green: 0.55, blue: 0.82))
-            }
-            .padding(.top, 14).padding(.bottom, 8)
+        }
+        .preferredColorScheme(.dark)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { glow = true }
         }
     }
-}
 
-// MARK: - Tab bar
+    private var header: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 8) {
+                    SharinganEyeView(size: 29)
+                    SasukeLogo()
+                }
+                Text("A D M I N")
+                    .font(.system(size: 11, weight: .heavy)).tracking(4)
+                    .foregroundStyle(.white.opacity(0.78))
+                Text("𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄 🪽")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Color(red: 0.91, green: 0.84, blue: 1))
+                    .shadow(color: .purple, radius: 5)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-struct TabBar: View {
-    @Binding var selection: AppTab
-    var onChange: (AppTab) -> Void
-    @Namespace private var ns
+            Rectangle().fill(purple.opacity(0.45)).frame(width: 1, height: 82)
 
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+            VStack(spacing: 7) {
+                Text("✦ THỜI HẠN KEY")
+                    .font(.system(size: 11, weight: .heavy)).tracking(1.5)
+                    .foregroundStyle(purple)
+                KeyExpiryLabel(expiry: keyExpiry)
+                Image(systemName: "crown.fill")
+                    .foregroundStyle(Color.pink)
+                    .shadow(color: .pink, radius: 7)
+            }
+            .frame(width: 112)
+        }
+        .padding(17)
+        .background(.ultraThinMaterial)
+        .background(Color.purple.opacity(0.14))
+        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .stroke(purple.opacity(glow ? 0.85 : 0.32), lineWidth: 1.4)
+                .shadow(color: purple.opacity(glow ? 0.55 : 0.18), radius: glow ? 16 : 5)
+        }
+    }
+
+    private var homeContent: some View {
+        VStack(alignment: .leading, spacing: 17) {
+            heroPanel
+        }
+    }
+
+    private var heroPanel: some View {
+        ZStack(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 27, style: .continuous)
+                .fill(LinearGradient(
+                    colors: [
+                        Color(red: 0.25, green: 0.09, blue: 0.43).opacity(0.96),
+                        Color(red: 0.10, green: 0.04, blue: 0.22).opacity(0.94),
+                        Color.black.opacity(0.82)
+                    ],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                ))
+            Circle()
+                .fill(purple.opacity(0.30))
+                .frame(width: 150, height: 150)
+                .blur(radius: 42)
+                .offset(x: 235, y: -48)
+            Circle()
+                .stroke(Color.white.opacity(0.10), lineWidth: 1)
+                .frame(width: 132, height: 132)
+                .overlay(Circle().stroke(purple.opacity(0.20), lineWidth: 1).padding(12))
+                .overlay {
+                    SharinganEyeView(size: 58)
+                }
+                .offset(x: 230, y: 3)
+                .opacity(0.8)
+            VStack(alignment: .leading, spacing: 11) {
+                HStack(spacing: 7) {
+                    Circle().fill(Color.green).frame(width: 6, height: 6)
+                        .shadow(color: .green, radius: 5)
+                    Text("HỆ THỐNG ĐANG HOẠT ĐỘNG")
+                        .font(.system(size: 9, weight: .heavy)).tracking(1.5)
+                        .foregroundStyle(Color.white.opacity(0.78))
+                }
+                Text("Chào mừng trở lại")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.72))
+                Text("SASUKE")
+                    .font(.system(size: 31, weight: .black, design: .serif).italic())
+                    .tracking(2)
+                    .foregroundStyle(.white)
+                    .shadow(color: purple.opacity(0.9), radius: 12)
+                Text("Không gian trải nghiệm của bạn đã sẵn sàng.")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.72))
+                    .lineLimit(2)
+                    .frame(maxWidth: 225, alignment: .leading)
+            }
+            .padding(.vertical, 22)
+            .padding(.horizontal, 19)
+        }
+        .frame(height: 184)
+        .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 27, style: .continuous)
+                .stroke(LinearGradient(
+                    colors: [purple.opacity(0.85), .white.opacity(0.18), purple.opacity(0.28)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                ), lineWidth: 1.2)
+        }
+        .shadow(color: purple.opacity(0.22), radius: 16, y: 7)
+    }
+
+    private var accountContent: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            sectionTitle("TÀI KHOẢN")
+            HStack(spacing: 13) {
+                Image(systemName: "person.fill").font(.largeTitle)
+                    .foregroundStyle(.white).frame(width: 54, height: 54)
+                    .background(purple.opacity(0.25), in: Circle())
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄").font(.headline).foregroundStyle(.white)
+                    Text("Trạng thái: Đã xác thực").font(.caption).foregroundStyle(.green)
+                }
+                Spacer()
+            }
+            .padding(16).panelStyle(purple: purple)
+            infoRow("Ứng dụng", value: "SASUKE")
+            infoRow("Trạng thái KEY", value: "Đã xác thực")
+            infoRow("Phiên hiện tại", value: "Đang hoạt động")
+            Button(action: onLogout) {
+                Label("Đăng xuất", systemImage: "rectangle.portrait.and.arrow.right")
+                    .font(.headline).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity).padding(15)
+                    .background(Color.red.opacity(0.22), in: RoundedRectangle(cornerRadius: 16))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var settingsContent: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            sectionTitle("CÀI ĐẶT")
+            HStack(spacing: 12) {
+                Image(systemName: "crown.fill")
+                    .font(.title2).foregroundStyle(Color.pink)
+                    .frame(width: 44, height: 44)
+                    .background(Color.purple.opacity(0.22), in: Circle())
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("ADMIN").font(.system(size: 14, weight: .heavy)).tracking(2).foregroundStyle(.white)
+                    Text("Quản trị viên SASUKE").font(.caption).foregroundStyle(.white.opacity(0.62))
+                }
+                Spacer()
+            }
+            .padding(16).panelStyle(purple: purple)
+
+            Link(destination: URL(string: "https://zalo.me/84362627341")!) {
+                HStack(spacing: 12) {
+                    Image(systemName: "message.fill").foregroundStyle(.white)
+                    Text("Zalo Mờ TịnhVN").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                    Spacer()
+                    Image(systemName: "arrow.up.right").foregroundStyle(.white.opacity(0.7))
+                }
+                .padding(17).panelStyle(purple: purple)
+            }
+        }
+    }
+
+    private var helpContent: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            sectionTitle("TRỢ GIÚP")
+            helpCard("Xác thực KEY", "Hoàn tất xác thực trên trang KEY để mở khóa ứng dụng.", icon: "key.fill")
+            helpCard("Ghi nhớ KEY", "SASUKE sẽ tự kiểm tra KEY đã lưu khi bạn mở lại ứng dụng.", icon: "checkmark.shield.fill")
+            helpCard("Hỗ trợ", "Nếu trang KEY không tải được, hãy kiểm tra kết nối mạng rồi thử lại.", icon: "lifepreserver.fill")
+        }
+    }
+
+    private var bottomBar: some View {
         HStack(spacing: 0) {
-            ForEach(AppTab.allCases, id: \.self) { t in
-                let on = selection == t
+            ForEach(SASUKETab.allCases, id: \.self) { tab in
+                let active = selectedTab == tab
                 Button {
-                    guard !on else { return }
-                    withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { selection = t }
-                    onChange(t)
+                    withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) { selectedTab = tab }
                 } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: t.icon).font(.system(size: 20))
-                            .shadow(color: on ? .neonPink : .clear, radius: 8)
-                        Text(t.title).font(.system(size: 10.5, weight: .medium))
+                    VStack(spacing: 5) {
+                        Image(systemName: tab.icon).font(.system(size: 18, weight: .semibold))
+                        Text(tab.rawValue).font(.system(size: 10, weight: .semibold))
                     }
-                    .foregroundStyle(on ? Color.neonPink : Color(red: 0.80, green: 0.72, blue: 0.92))
-                    .frame(maxWidth: .infinity).padding(.vertical, 8)
+                    .foregroundStyle(active ? Color.pink : .white.opacity(0.62))
+                    .frame(maxWidth: .infinity).padding(.vertical, 11)
                     .background {
-                        if on {
-                            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .fill(Color.neon.opacity(0.18))
-                                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.neon.opacity(0.35)))
-                                .overlay(alignment: .bottom) {
-                                    Capsule().fill(Color.neonPink).frame(width: 24, height: 2.5)
-                                        .shadow(color: .neonPink, radius: 5).padding(.bottom, 3)
-                                }
-                                .matchedGeometryEffect(id: "sel", in: ns)
+                        if active {
+                            RoundedRectangle(cornerRadius: 17, style: .continuous)
+                                .fill(purple.opacity(0.22))
+                                .overlay(RoundedRectangle(cornerRadius: 17).stroke(purple.opacity(0.5)))
                         }
                     }
-                    .scaleEffect(on ? 1.04 : 1)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(5)
-        .background(Color(red: 0.07, green: 0.03, blue: 0.14).opacity(0.82), in: shape)
-        .overlay(shape.stroke(Color.neon.opacity(0.55), lineWidth: 1))
-        .shadow(color: Color.neon.opacity(0.3), radius: 10, y: -2)
-        .padding(.horizontal, 6).padding(.bottom, 2)
+        .padding(7)
+        .background(.ultraThinMaterial)
+        .clipShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 25).stroke(purple.opacity(0.48), lineWidth: 1))
+        .padding(.horizontal, 10).padding(.bottom, 5)
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        HStack(spacing: 9) {
+            Rectangle().fill(purple.opacity(0.85)).frame(height: 1)
+            Text("◆ " + title + " ◆")
+                .font(.system(size: 11, weight: .heavy)).tracking(2)
+                .foregroundStyle(purple).fixedSize()
+            Rectangle().fill(purple.opacity(0.85)).frame(height: 1)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func menuCard(icon: String, title: String, subtitle: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 13) {
+                Image(systemName: icon).font(.system(size: 23))
+                    .foregroundStyle(.white).frame(width: 48, height: 48)
+                    .background(purple.opacity(0.25), in: Circle())
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+                    Text(subtitle).font(.system(size: 12)).foregroundStyle(.white.opacity(0.65))
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(Color.pink)
+            }
+            .padding(.horizontal, 15).frame(height: 72)
+            .panelStyle(purple: purple)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func infoRow(_ title: String, value: String) -> some View {
+        HStack {
+            Text(title).foregroundStyle(.white.opacity(0.62))
+            Spacer()
+            Text(value).fontWeight(.semibold).foregroundStyle(.white)
+        }
+        .font(.subheadline).padding(15).panelStyle(purple: purple)
+    }
+
+    private func helpCard(_ title: String, _ detail: String, icon: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon).font(.title3).foregroundStyle(purple).frame(width: 30)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title).font(.headline).foregroundStyle(.white)
+                Text(detail).font(.subheadline).foregroundStyle(.white.opacity(0.65))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16).panelStyle(purple: purple)
     }
 }
 
-#Preview { SasukeRootView().preferredColorScheme(.dark) }
+private extension View {
+    func panelStyle(purple: Color) -> some View {
+        background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(purple.opacity(0.10), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(purple.opacity(0.42), lineWidth: 1))
+            .shadow(color: purple.opacity(0.20), radius: 10)
+    }
+}

@@ -54,6 +54,7 @@ struct SasukeRootView: View {
     var username: String = "𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄"
     var keyEnd: Date? = nil
     var onMenu: (SasukeMenu) -> Void = { _ in }
+    var onLogout: () -> Void = {}
 
     var body: some View {
         ZStack {
@@ -62,6 +63,26 @@ struct SasukeRootView: View {
                 Group {
                     if tab == .home {
                         HomeView(keyEnd: keyEnd, username: username, onMenu: onMenu, open: showToast)
+                    } else if tab == .account {
+                        VStack(spacing: 18) {
+                            Text("Tài khoản")
+                                .font(.system(size: 28, weight: .bold, design: .serif)).italic()
+                                .foregroundStyle(.white)
+                            Text(username)
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(Color.lavender)
+                            Button(action: onLogout) {
+                                Label("Đăng xuất", systemImage: "rectangle.portrait.and.arrow.right")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 24)
+                                    .padding(.vertical, 13)
+                                    .background(Color.red.opacity(0.28), in: Capsule())
+                                    .overlay(Capsule().stroke(Color.red.opacity(0.7), lineWidth: 1))
+                            }
+                            .buttonStyle(PressStyle())
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
                         Text(tab.title)
                             .font(.system(size: 28, weight: .bold, design: .serif)).italic()
