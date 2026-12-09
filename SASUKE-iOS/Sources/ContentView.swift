@@ -211,7 +211,7 @@ private struct KeyWebsiteView: UIViewRepresentable {
                     this.addEventListener("load", function() {
                         try {
                             var json = JSON.parse(this.responseText);
-                            if (json && (json.ok === true || json.success === true || json.valid === true)) notifySuccess();
+                            if (json && (json.ok === true || json.success === true || json.valid === true)) notifySuccess(json);
                         } catch (_) {}
                     });
                 }
@@ -258,7 +258,7 @@ private struct KeyWebsiteView: UIViewRepresentable {
                   payload["status"] as? String == "success",
                   let key = payload["key"] as? String,
                   !key.isEmpty else { return }
-            let expiry = Self.parseExpiry(payload["expiry"])
+            let expiry = KeyWebsiteView.parseExpiry(payload["expiry"])
 
             DispatchQueue.main.async {
                 self.onAuthenticationSuccess(key, expiry)
@@ -471,7 +471,7 @@ private struct SASUKEHomeView: View {
             Rectangle().fill(purple.opacity(0.45)).frame(width: 1, height: 82)
 
             VStack(spacing: 7) {
-                Text("✦ KEY TIME")
+                Text("✦ KEY HẾT HẠN")
                     .font(.system(size: 11, weight: .heavy)).tracking(1.5)
                     .foregroundStyle(purple)
                 KeyExpiryLabel(expiry: keyExpiry)
