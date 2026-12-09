@@ -628,6 +628,10 @@ struct HomeView: View {
                     Text("Không tác động đến Free Fire")
                         .font(.system(size: 9))
                         .foregroundStyle(Color.lavender.opacity(0.72))
+                    Text(SASUKEFeatureAssetCatalog.summary(for: featureKey))
+                        .font(.system(size: 8, weight: .medium))
+                        .foregroundStyle(Color.lavender.opacity(0.62))
+                        .lineLimit(2)
                 }
                 Spacer(minLength: 4)
                 Toggle(title, isOn: isOn)
