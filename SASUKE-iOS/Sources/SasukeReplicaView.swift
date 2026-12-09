@@ -495,42 +495,129 @@ struct HomeView: View {
     let onMenu: (SasukeMenu) -> Void
     let open: (String) -> Void
 
+    @State private var selectedFeatureTab = "FF VN"
+    @State private var aimCoEnabled = false
+    @State private var aimLockEnabled = false
+    @State private var aimHeadEnabled = false
+
     var body: some View {
-        VStack(spacing: 0) {
-            HeaderCard(keyEnd: keyEnd, username: username).padding(.horizontal, 16).padding(.top, 26)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("CHÀO MỪNG TRỞ LẠI")
-                    .font(.system(size: 10, weight: .bold)).tracking(3.2)
-                    .foregroundStyle(Color.lavender)
-                    .overlay(alignment: .bottom) {
-                        Rectangle().fill(LinearGradient(colors: [.neon, .clear], startPoint: .leading, endPoint: .trailing))
-                            .frame(height: 1.5).offset(y: 7)
-                    }
-                Text("Sẵn sàng khám phá?")
-                    .font(SasukeFonts.script(31))
-                    .foregroundStyle(LinearGradient(colors: [.white, Color(red: 0.72, green: 0.61, blue: 0.94)],
-                                                    startPoint: .top, endPoint: .bottom))
-                    .shadow(color: Color.neon.opacity(0.8), radius: 8)
-                    .padding(.top, 14)
-                Text("Quản lý và tùy chỉnh trải nghiệm ứng dụng SASUKE.")
-                    .font(.system(size: 13.5)).foregroundStyle(Color(white: 0.86))
-                    .lineSpacing(3).frame(maxWidth: 250, alignment: .leading).padding(.top, 6)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 23)
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 18) {
+                HeaderCard(keyEnd: keyEnd, username: username)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 24)
 
-            Spacer(minLength: 18)
-
-            VStack(spacing: 3) {
-                HStack(spacing: 6) {
-                    Rectangle().fill(LinearGradient(colors: [.clear, .neon], startPoint: .leading, endPoint: .trailing)).frame(width: 70, height: 1)
-                    Text("✦").font(.system(size: 7)).foregroundStyle(Color.neonPink)
-                    UchihaFan(size: 15)
-                    Text("✦").font(.system(size: 7)).foregroundStyle(Color.neonPink)
-                    Rectangle().fill(LinearGradient(colors: [.neon, .clear], startPoint: .leading, endPoint: .trailing)).frame(width: 70, height: 1)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("CHÀO MỪNG TRỞ LẠI")
+                        .font(.system(size: 10, weight: .bold)).tracking(3.2)
+                        .foregroundStyle(Color.lavender)
+                    Text("Sẵn sàng khám phá?")
+                        .font(SasukeFonts.script(29))
+                        .foregroundStyle(LinearGradient(colors: [.white, Color(red: 0.72, green: 0.61, blue: 0.94)], startPoint: .top, endPoint: .bottom))
+                        .shadow(color: Color.neon.opacity(0.8), radius: 8)
+                    Text("Quản lý các mục chức năng trong SASUKE.")
+                        .font(.system(size: 12.5)).foregroundStyle(Color(white: 0.86))
+                        .padding(.top, 2)
                 }
-                Text("SASUKE • iOS").font(.system(size: 8)).tracking(5).foregroundStyle(Color(red: 0.65, green: 0.55, blue: 0.82))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 23)
+
+                HStack(spacing: 8) {
+                    featureTabButton("FF VN")
+                    featureTabButton("FIX BAN")
+                }
+                .padding(5)
+                .background(Color.black.opacity(0.48), in: Capsule())
+                .overlay(Capsule().stroke(Color.neon.opacity(0.55), lineWidth: 1))
+                .padding(.horizontal, 20)
+
+                if selectedFeatureTab == "FF VN" {
+                    VStack(spacing: 12) {
+                        featureCard(title: "AIM CỔ", subtitle: "Công tắc giao diện", isOn: $aimCoEnabled)
+                        featureCard(title: "AIMLOCK", subtitle: "Công tắc giao diện", isOn: $aimLockEnabled)
+                        featureCard(title: "AIMHEAD", subtitle: "Công tắc giao diện", isOn: $aimHeadEnabled)
+                    }
+                    .padding(.horizontal, 18)
+                } else {
+                    GlowCard(radius: 22) {
+                        HStack(spacing: 13) {
+                            SharinganView(size: 46)
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text("FIX BAN")
+                                    .font(.system(size: 15, weight: .heavy))
+                                    .tracking(1.5)
+                                    .foregroundStyle(.white)
+                                Text("Chưa có chức năng xử lý được kết nối. Mục này chỉ hiển thị trạng thái, không can thiệp hoặc né hệ thống chống gian lận.")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(Color.subText)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(14)
+                    }
+                    .padding(.horizontal, 18)
+                }
+
+                Text("✦  SASUKE • iOS  ✦")
+                    .font(.system(size: 8, weight: .medium))
+                    .tracking(3)
+                    .foregroundStyle(Color(red: 0.65, green: 0.55, blue: 0.82))
+                    .padding(.top, 4)
+                    .padding(.bottom, 12)
             }
-            .padding(.top, 14).padding(.bottom, 8)
+        }
+    }
+
+    private func featureTabButton(_ title: String) -> some View {
+        let isSelected = selectedFeatureTab == title
+        return Button {
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) {
+                selectedFeatureTab = title
+            }
+        } label: {
+            Text(title)
+                .font(.system(size: 12, weight: .heavy))
+                .tracking(1.4)
+                .foregroundStyle(isSelected ? .white : Color.subText)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background {
+                    if isSelected {
+                        Capsule()
+                            .fill(LinearGradient(colors: [Color.neon.opacity(0.72), Color.neonPink.opacity(0.48)], startPoint: .leading, endPoint: .trailing))
+                            .overlay(Capsule().stroke(Color.white.opacity(0.35), lineWidth: 1))
+                            .shadow(color: Color.neon.opacity(0.45), radius: 8)
+                    }
+                }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func featureCard(title: String, subtitle: String, isOn: Binding<Bool>) -> some View {
+        GlowCard(radius: 22) {
+            HStack(spacing: 12) {
+                SharinganView(size: 42)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.system(size: 14, weight: .heavy))
+                        .tracking(1.2)
+                        .foregroundStyle(.white)
+                    Text(subtitle)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Color.subText)
+                    Text("Chưa kết nối xử lý trong game")
+                        .font(.system(size: 9))
+                        .foregroundStyle(Color.lavender.opacity(0.72))
+                }
+                Spacer(minLength: 4)
+                Toggle(title, isOn: isOn)
+                    .labelsHidden()
+                    .tint(.neonPink)
+                    .scaleEffect(0.9)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 13)
         }
     }
 }
