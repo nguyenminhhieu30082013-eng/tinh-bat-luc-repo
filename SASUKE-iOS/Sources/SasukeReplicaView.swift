@@ -496,9 +496,9 @@ struct HomeView: View {
     let open: (String) -> Void
 
     @State private var selectedFeatureTab = "FF VN"
-    @State private var aimCoEnabled = false
-    @State private var aimLockEnabled = false
-    @State private var aimHeadEnabled = false
+    @State private var aimCoEnabled = SASUKEFeaturePatchAPI.isEnabled("aim-co")
+    @State private var aimLockEnabled = SASUKEFeaturePatchAPI.isEnabled("aim-lock")
+    @State private var aimHeadEnabled = SASUKEFeaturePatchAPI.isEnabled("aim-head")
     @State private var fixBanEnabled = false
     @State private var patchStatus = "Patch chỉ tác động đến cấu hình nội bộ SASUKE."
 
