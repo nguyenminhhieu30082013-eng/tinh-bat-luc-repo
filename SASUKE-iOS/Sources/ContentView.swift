@@ -813,12 +813,14 @@ private struct SASUKEHomeView: View {
 
     private var homeContent: some View {
         VStack(alignment: .leading, spacing: 13) {
-            heroPanel
+            // Đưa các công tắc FF VN lên đầu trang để người dùng nhìn thấy ngay,
+            // không phải cuộn qua banner lớn mới tới chức năng.
             if selectedGameSection == "FF VN" {
                 ffVNFunctionCards
             } else {
                 fixBanPlaceholder
             }
+            heroPanel
             functionSettings
             offlineLibraryCard
             repositoryFilesCard
