@@ -7,6 +7,44 @@ private let keyWebsiteURL = URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.w
 private let keyWebsiteHost = "tinhbatluc-key.hk5ypn8wvy-437.workers.dev"
 private let keyVerifyURL = URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/api/verify")!
 
+private enum SASUKEFeaturePatchManager {
+    private static let directoryName = "SASUKE"
+    private static let fileName = "feature-config.json"
+
+    private static var configURL: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent(directoryName, isDirectory: true)
+            .appendingPathComponent(fileName)
+    }
+
+    // Chỉ ghi cấu hình thuộc sandbox riêng của SASUKE; không đọc/ghi dữ liệu ứng dụng khác.
+    static func apply(_ feature: String) throws {
+        var config = try load()
+        config[feature] = true
+        try save(config)
+    }
+
+    // Tắt công tắc sẽ khôi phục trạng thái mặc định (không áp dụng cấu hình) của tính năng.
+    static func restore(_ feature: String) throws {
+        var config = try load()
+        config.removeValue(forKey: feature)
+        try save(config)
+    }
+
+    private static func load() throws -> [String: Bool] {
+        guard FileManager.default.fileExists(atPath: configURL.path) else { return [:] }
+        let data = try Data(contentsOf: configURL)
+        return try JSONDecoder().decode([String: Bool].self, from: data)
+    }
+
+    private static func save(_ config: [String: Bool]) throws {
+        let directory = configURL.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let data = try JSONEncoder().encode(config)
+        try data.write(to: configURL, options: .atomic)
+    }
+}
+
 private enum SASUKEKeychain {
     private static let service = "com.sasuke.key-auth"
     private static let account = "verified-key"
@@ -703,17 +741,19 @@ private struct SASUKEHomeView: View {
                 title: "Làn sương tím",
                 subtitle: "Bật hoặc tắt hiệu ứng sương chuyển động nền.",
                 icon: "cloud.fog.fill",
+                featureKey: "purple-mist",
                 isOn: $mistEnabled
             )
             functionSwitchRow(
                 title: "Biểu tượng Sharingan",
                 subtitle: "Hiển thị hoặc ẩn biểu tượng Sharingan trong giao diện.",
                 icon: "eye.fill",
+                featureKey: "sharingan",
                 isOn: $sharinganEnabled
             )
-            Text("Trạng thái được lưu tự động trên thiết bị. Đây là tùy chỉnh giao diện SASUKE.")
+            Text(featureOperationStatus)
                 .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(.white.opacity(0.55))
+                .foregroundStyle(.white.opacity(0.68))
                 .padding(.horizontal, 3)
         }
     }
@@ -722,6 +762,7 @@ private struct SASUKEHomeView: View {
         title: String,
         subtitle: String,
         icon: String,
+        featureKey: String,
         isOn: Binding<Bool>
     ) -> some View {
         HStack(spacing: 12) {
@@ -740,6 +781,21 @@ private struct SASUKEHomeView: View {
                 .labelsHidden()
                 .tint(purple)
                 .accessibilityLabel(title)
+                .onChange(of: isOn.wrappedValue) { _, enabled in
+                    do {
+                        if enabled {
+                            try SASUKEFeaturePatchManager.apply(featureKey)
+                            featureOperationStatus = "Đã áp dụng cấu hình: " + title
+                        } else {
+                            try SASUKEFeaturePatchManager.restore(featureKey)
+                            featureOperationStatus = "Đã khôi phục cấu hình mặc định: " + title
+                        }
+                    } catch {
+                        // Nếu ghi cấu hình thất bại, hoàn tác trạng thái công tắc trên giao diện.
+                        isOn.wrappedValue = !enabled
+                        featureOperationStatus = "Không thể cập nhật cấu hình: " + error.localizedDescription
+                    }
+                }
         }
         .padding(13)
         .panelStyle(purple: purple)
