@@ -498,8 +498,6 @@ struct HomeView: View {
     var body: some View {
         VStack(spacing: 0) {
             HeaderCard(keyEnd: keyEnd, username: username).padding(.horizontal, 16).padding(.top, 26)
-            Spacer(minLength: 8)
-
             VStack(alignment: .leading, spacing: 0) {
                 Text("CHÀO MỪNG TRỞ LẠI")
                     .font(.system(size: 10, weight: .bold)).tracking(3.2)
@@ -561,8 +559,6 @@ struct SettingsView: View {
                             Text("Mờ TịnhVN")
                                 .font(.system(size: 17, weight: .bold))
                                 .foregroundStyle(.white)
-                            Text("zalo.me/84362627341")
-                                .font(.system(size: 11)).foregroundStyle(Color.subText)
                         }
                         Spacer()
                         Image(systemName: "arrow.up.right")
