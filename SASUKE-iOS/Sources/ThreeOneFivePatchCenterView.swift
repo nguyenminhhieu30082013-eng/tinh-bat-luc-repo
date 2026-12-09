@@ -9,13 +9,16 @@ private struct ThreeOneFiveEntry: Decodable, Identifiable {
 
 struct ThreeOneFivePatchCenterView: View {
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("sasuke.ffvn.aimco.ui") private var aimCoEnabled = false
+    @AppStorage("sasuke.ffvn.aimlock.ui") private var aimLockEnabled = false
+    @AppStorage("sasuke.ffvn.aimhead.ui") private var aimHeadEnabled = false
     @State private var entries: [ThreeOneFiveEntry] = []
-    @State private var selected: ThreeOneFiveEntry?
     @State private var detail = ""
     @State private var loading = false
     @State private var error: String?
     @State private var applied = UserDefaults.standard.bool(forKey: "sasuke.3105.safePatch.enabled")
     @State private var previousValue: Bool?
+    @State private var status = "Các hồ sơ chỉ điều khiển trạng thái nội bộ của SASUKE."
     private let purple = Color(red: 0.66, green: 0.33, blue: 0.97)
     private let treeURL = URL(string: "https://api.github.com/repos/nguyenminhhieu30082013-eng/3105/git/trees/main?recursive=1")!
 
@@ -28,19 +31,27 @@ struct ThreeOneFivePatchCenterView: View {
                     Section {
                         VStack(alignment: .leading, spacing: 7) {
                             Text("3105 • PATCH CENTER").font(.system(size: 12, weight: .heavy)).tracking(1.8).foregroundStyle(purple)
-                            Text("Đã kết nối kho mã nguồn 3105. Trung tâm này đọc danh mục, tài liệu và metadata; không tải/chạy payload hoặc sửa dữ liệu ứng dụng khác.")
+                            Text("Trung tâm đọc danh mục, tài liệu và metadata. Không tải/chạy payload, không sửa dữ liệu Free Fire hoặc ứng dụng khác.")
                                 .font(.system(size: 12)).foregroundStyle(.white.opacity(0.72))
                         }.padding(.vertical, 6).listRowBackground(Color.white.opacity(0.06))
                     }
-                    Section("PATCH AN TOÀN TRONG SASUKE") {
+                    Section("HỒ SƠ CHỨC NĂNG TRONG SASUKE") {
+                        profileToggle("AIM CỔ", description: "Bật/tắt hồ sơ cấu hình nội bộ.", value: $aimCoEnabled)
+                        profileToggle("AIMLOCK", description: "Bật/tắt hồ sơ cấu hình nội bộ.", value: $aimLockEnabled)
+                        profileToggle("AIMHEAD", description: "Bật/tắt hồ sơ cấu hình nội bộ.", value: $aimHeadEnabled)
+                        Text(status).font(.system(size: 11)).foregroundStyle(purple).listRowBackground(Color.white.opacity(0.06))
+                        Text("Trạng thái bật sẽ đồng bộ với công tắc tương ứng ở màn hình FF VN. Đây không phải chức năng tác động vào game.")
+                            .font(.system(size: 10)).foregroundStyle(.white.opacity(0.58)).listRowBackground(Color.white.opacity(0.06))
+                    }
+                    Section("CẤU HÌNH MẪU 3105") {
                         Toggle(isOn: Binding(get: { applied }, set: { setSafePatch($0) })) {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text("Bật cấu hình mẫu 3105").foregroundStyle(.white)
-                                Text("Ghi trạng thái vào UserDefaults riêng của SASUKE; tắt sẽ khôi phục giá trị trước đó.")
+                                Text("Lưu trạng thái trong sandbox riêng của SASUKE.")
                                     .font(.system(size: 10)).foregroundStyle(.white.opacity(0.58))
                             }
                         }.tint(purple).listRowBackground(Color.white.opacity(0.06))
-                        Text(applied ? "Đã áp dụng trong sandbox SASUKE." : "Chưa áp dụng.")
+                        Text(applied ? "Đã bật cấu hình mẫu trong SASUKE." : "Cấu hình mẫu đang tắt.")
                             .font(.system(size: 11)).foregroundStyle(purple).listRowBackground(Color.white.opacity(0.06))
                     }
                     Section("MÃ NGUỒN / TÀI LIỆU ĐƯỢC HỖ TRỢ") {
@@ -49,8 +60,7 @@ struct ThreeOneFivePatchCenterView: View {
                         ForEach(entries) { entry in
                             Button { Task { await loadDetail(entry) } } label: {
                                 HStack(spacing: 10) {
-                                    Image(systemName: entry.path.hasSuffix(".md") ? "doc.text" : "shippingbox")
-                                        .foregroundStyle(purple)
+                                    Image(systemName: entry.path.hasSuffix(".md") ? "doc.text" : "shippingbox").foregroundStyle(purple)
                                     VStack(alignment: .leading, spacing: 3) {
                                         Text(URL(fileURLWithPath: entry.path).lastPathComponent).foregroundStyle(.white).font(.system(size: 12, weight: .semibold))
                                         Text(entry.path).foregroundStyle(.white.opacity(0.48)).font(.system(size: 9)).lineLimit(1)
@@ -80,6 +90,20 @@ struct ThreeOneFivePatchCenterView: View {
         }.tint(purple)
     }
 
+    private func profileToggle(_ title: String, description: String, value: Binding<Bool>) -> some View {
+        Toggle(isOn: value) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).foregroundStyle(.white)
+                Text(description).font(.system(size: 10)).foregroundStyle(.white.opacity(0.58))
+            }
+        }
+        .tint(purple)
+        .onChange(of: value.wrappedValue) { _, enabled in
+            status = "\(title): hồ sơ nội bộ đã \(enabled ? "bật" : "tắt")."
+        }
+        .listRowBackground(Color.white.opacity(0.06))
+    }
+
     @MainActor private func loadCatalog() async {
         guard !loading else { return }
         loading = true; error = nil
@@ -102,9 +126,8 @@ struct ThreeOneFivePatchCenterView: View {
     }
 
     @MainActor private func loadDetail(_ entry: ThreeOneFiveEntry) async {
-        selected = entry
         guard entry.path.hasSuffix(".md") else {
-            detail = "Tệp mã nguồn: \(entry.path)\nKích thước: \(entry.size ?? 0) bytes\n\nĐã nhận diện metadata của thành phần 3105. Mã nguồn được giữ ở chế độ xem danh mục, không biên dịch hoặc thực thi trong SASUKE."
+            detail = "Tệp mã nguồn: \(entry.path)\nKích thước: \(entry.size ?? 0) bytes\n\nĐây là metadata/danh mục; mã nguồn không được biên dịch hoặc thực thi trong SASUKE."
             return
         }
         do {
