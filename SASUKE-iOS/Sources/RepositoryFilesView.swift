@@ -92,7 +92,7 @@ struct RepositoryFilesView: View {
                             }
 
                             ForEach(folders, id: \.title) { folder in
-                                let folderFiles = files.filter { $0.path.hasPrefix(folder.endpoint.path.replacingOccurrences(of: "/repos/nguyenminhhieu30082013-eng/3105/contents", with: "")) }
+                                let folderFiles = files.filter { folder.allowedNames.contains($0.name) }
                                 if !folderFiles.isEmpty {
                                     Section(folder.title) {
                                         ForEach(folderFiles) { file in
