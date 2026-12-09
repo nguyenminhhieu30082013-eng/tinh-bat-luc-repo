@@ -121,90 +121,77 @@ private enum SASUKETab: String, CaseIterable {
     }
 }
 
-private struct SmokeEffect: View {
+private struct PurpleWisps: View {
 
     var body: some View {
-        TimelineView(
-            .animation(minimumInterval: 1.0 / 30.0)
-        ) { timeline in
+        TimelineView(.animation) { timeline in
+            Canvas { ctx, size in
 
-            let time = timeline.date.timeIntervalSinceReferenceDate
+                let t = timeline.date
+                    .timeIntervalSinceReferenceDate
 
-            Canvas { context, size in
+                for i in 0..<8 {
+                    let p = Double(i)
 
-                for i in 0..<18 {
+                    let phase = t * 0.65 + p * 0.9
 
-                    let index = Double(i)
-                    let phase = time * 0.55 + index * 1.7
+                    let startY = size.height *
+                        (0.15 + CGFloat(i) * 0.1)
 
-                    let x = size.width * (
-                        0.08 + CGFloat((i % 6)) * 0.17
-                    ) + CGFloat(sin(phase) * 38)
+                    let offset = CGFloat(sin(phase) * 55)
 
-                    let y = size.height * (
-                        0.15 + CGFloat(i % 9) * 0.105
-                    ) - CGFloat((phase.truncatingRemainder(
-                        dividingBy: 5
-                    ))) * 13
+                    var path = Path()
 
-                    let radius = CGFloat(35 + (i % 4) * 15)
+                    path.move(to: CGPoint(
+                        x: -50,
+                        y: startY + offset
+                    ))
 
-                    let rect = CGRect(
-                        x: x - radius,
-                        y: y - radius,
-                        width: radius * 2,
-                        height: radius * 2
+                    path.addCurve(
+                        to: CGPoint(
+                            x: size.width + 50,
+                            y: startY - offset
+                        ),
+                        control1: CGPoint(
+                            x: size.width * 0.25,
+                            y: startY - 100 + offset
+                        ),
+                        control2: CGPoint(
+                            x: size.width * 0.75,
+                            y: startY + 100 - offset
+                        )
                     )
 
-                    context.drawLayer { layer in
+                    // Aura glow
+                    ctx.drawLayer { layer in
+                        layer.addFilter(.blur(radius: 16))
 
-                        layer.addFilter(.blur(radius: 24))
-
-                        layer.fill(
-                            Path(ellipseIn: rect),
-                            with: .radialGradient(
-                                Gradient(colors: [
-                                    Color.purple.opacity(0.38),
-                                    Color(red: 0.5, green: 0.0, blue: 1)
-                                        .opacity(0.20),
-                                    Color.purple.opacity(0)
-                                ]),
-                                center: CGPoint(x: x, y: y),
-                                startRadius: 2,
-                                endRadius: radius
+                        layer.stroke(
+                            path,
+                            with: .color(
+                                Color.purple.opacity(0.35)
+                            ),
+                            style: StrokeStyle(
+                                lineWidth: 18,
+                                lineCap: .round
                             )
                         )
                     }
-                }
 
-                // PURPLE LIGHT PARTICLES
-                for i in 0..<35 {
-
-                    let phase = time * 0.7 + Double(i) * 2.1
-
-                    let x = CGFloat(
-                        (sin(phase * 0.8) + 1) / 2
-                    ) * size.width
-
-                    let y = CGFloat(
-                        (cos(phase) + 1) / 2
-                    ) * size.height
-
-                    let rect = CGRect(
-                        x: x,
-                        y: y,
-                        width: 3,
-                        height: 3
-                    )
-
-                    context.fill(
-                        Path(ellipseIn: rect),
-                        with: .color(.purple.opacity(0.9))
+                    // Bright smoke core
+                    ctx.stroke(
+                        path,
+                        with: .color(
+                            Color.purple.opacity(0.22)
+                        ),
+                        style: StrokeStyle(
+                            lineWidth: 3,
+                            lineCap: .round
+                        )
                     )
                 }
             }
         }
-        .drawingGroup()
         .allowsHitTesting(false)
     }
 }
@@ -262,18 +249,31 @@ private struct SASUKEHomeView: View {
 
     var body: some View {
         ZStack {
+            GeometryReader { proxy in
+                Image("SasukeBackground")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(
+                        width: proxy.size.width,
+                        height: proxy.size.height
+                    )
+                    .clipped()
+            }
+            .ignoresSafeArea()
+
             LinearGradient(
                 colors: [
-                    Color(red: 0.025, green: 0.008, blue: 0.065),
-                    Color(red: 0.10, green: 0.015, blue: 0.22),
-                    Color.black
+                    .black.opacity(0.35),
+                    Color(red: 0.07, green: 0.01, blue: 0.15)
+                        .opacity(0.65),
+                    .black.opacity(0.88)
                 ],
                 startPoint: .top,
                 endPoint: .bottom
             )
             .ignoresSafeArea()
 
-            SmokeEffect()
+            PurpleWisps()
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
 
