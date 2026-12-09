@@ -1,4 +1,6 @@
 import SwiftUI
+import CryptoKit
+import UniformTypeIdentifiers
 
 private struct ThreeOneFiveEntry: Decodable, Identifiable {
     let path: String
@@ -19,6 +21,8 @@ struct ThreeOneFivePatchCenterView: View {
     @State private var applied = UserDefaults.standard.bool(forKey: "sasuke.3105.safePatch.enabled")
     @State private var previousValue: Bool?
     @State private var status = "Các hồ sơ chỉ điều khiển trạng thái nội bộ của SASUKE."
+    @State private var showFileImporter = false
+    @State private var importedReport = ""
     private let purple = Color(red: 0.66, green: 0.33, blue: 0.97)
     private let treeURL = URL(string: "https://api.github.com/repos/nguyenminhhieu30082013-eng/3105/git/trees/main?recursive=1")!
 
@@ -54,6 +58,24 @@ struct ThreeOneFivePatchCenterView: View {
                         Text(applied ? "Đã bật cấu hình mẫu trong SASUKE." : "Cấu hình mẫu đang tắt.")
                             .font(.system(size: 11)).foregroundStyle(purple).listRowBackground(Color.white.opacity(0.06))
                     }
+                    Section("ĐỌC TỆP DO BẠN CUNG CẤP") {
+                        Text("Chọn tệp đã xuất/chia sẻ vào ứng dụng Tệp. SASUKE chỉ đọc metadata và tính SHA-256; không thể tự mở sandbox của Free Fire hoặc ghi ngược dữ liệu vào game.")
+                            .font(.system(size: 11)).foregroundStyle(.white.opacity(0.68))
+                            .listRowBackground(Color.white.opacity(0.06))
+                        Button {
+                            showFileImporter = true
+                        } label: {
+                            Label("Chọn tệp để phân tích", systemImage: "doc.badge.magnifyingglass")
+                                .font(.system(size: 13, weight: .semibold))
+                        }.tint(purple).listRowBackground(Color.white.opacity(0.06))
+                        if !importedReport.isEmpty {
+                            Text(importedReport)
+                                .font(.system(size: 10, design: .monospaced))
+                                .foregroundStyle(.white.opacity(0.86))
+                                .textSelection(.enabled)
+                                .listRowBackground(Color.white.opacity(0.06))
+                        }
+                    }
                     Section("MÃ NGUỒN / TÀI LIỆU ĐƯỢC HỖ TRỢ") {
                         if loading && entries.isEmpty { ProgressView().tint(purple).listRowBackground(Color.white.opacity(0.06)) }
                         if let error { Text(error).foregroundStyle(.orange).listRowBackground(Color.white.opacity(0.06)) }
@@ -85,6 +107,9 @@ struct ThreeOneFivePatchCenterView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { Task { await loadCatalog() } } label: { Image(systemName: "arrow.clockwise") }.foregroundStyle(.white).disabled(loading)
                 }
+            }
+            .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.data, .item], allowsMultipleSelection: false) { result in
+                analyzeSelectedFile(result)
             }
             .task { if entries.isEmpty { await loadCatalog() } }
         }.tint(purple)
@@ -135,6 +160,40 @@ struct ThreeOneFivePatchCenterView: View {
             let (data, _) = try await URLSession.shared.data(from: url)
             detail = String(decoding: data.prefix(24000), as: UTF8.self)
         } catch { detail = "Không đọc được tài liệu này. Vui lòng thử lại." }
+    }
+
+    private func analyzeSelectedFile(_ result: Result<[URL], Error>) {
+        do {
+            guard let url = try result.get().first else { return }
+            let hasAccess = url.startAccessingSecurityScopedResource()
+            defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
+
+            let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+            guard values.isRegularFile == true else {
+                importedReport = "Không hợp lệ: mục đã chọn không phải tệp."
+                return
+            }
+            let size = values.fileSize ?? 0
+            guard size <= 100 * 1024 * 1024 else {
+                importedReport = "Tệp quá lớn (giới hạn 100 MB)."
+                return
+            }
+
+            let data = try Data(contentsOf: url, options: .mappedIfSafe)
+            let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+            let ext = url.pathExtension.isEmpty ? "(không có)" : url.pathExtension
+            importedReport = """
+            TÊN: \(url.lastPathComponent)
+            ĐỊNH DẠNG: \(ext)
+            DUNG LƯỢNG: \(size) bytes
+            SHA-256: \(digest)
+            KẾT QUẢ: Đọc tệp thành công.
+            PHẠM VI: Chỉ phân tích tệp đã chọn; không sửa hoặc nạp vào Free Fire.
+            """
+            status = "Đã đọc metadata và tạo SHA-256 cho tệp được chọn."
+        } catch {
+            importedReport = "Không đọc được tệp: \(error.localizedDescription)"
+        }
     }
 
     private func setSafePatch(_ enabled: Bool) {
