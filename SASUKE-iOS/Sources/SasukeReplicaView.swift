@@ -40,9 +40,9 @@ func rnd(_ i: Int, _ s: Double) -> Double {
 enum SasukeMenu { case account, settings, help }
 
 enum AppTab: Int, CaseIterable {
-    case home, account, settings, help
-    var title: String { ["Trang chủ", "Tài khoản", "Cài đặt", "Trợ giúp"][rawValue] }
-    var icon: String { ["house.fill", "person.crop.circle.fill", "gearshape.fill", "questionmark.circle.fill"][rawValue] }
+    case home, settings
+    var title: String { self == .home ? "Trang chủ" : "Cài đặt" }
+    var icon: String { self == .home ? "house.fill" : "gearshape.fill" }
 }
 
 // MARK: - Root
@@ -63,31 +63,8 @@ struct SasukeRootView: View {
                 Group {
                     if tab == .home {
                         HomeView(keyEnd: keyEnd, username: username, onMenu: onMenu, open: showToast)
-                    } else if tab == .account {
-                        VStack(spacing: 18) {
-                            Text("Tài khoản")
-                                .font(.system(size: 28, weight: .bold, design: .serif)).italic()
-                                .foregroundStyle(.white)
-                            Text(username)
-                                .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(Color.lavender)
-                            Button(action: onLogout) {
-                                Label("Đăng xuất", systemImage: "rectangle.portrait.and.arrow.right")
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 24)
-                                    .padding(.vertical, 13)
-                                    .background(Color.red.opacity(0.28), in: Capsule())
-                                    .overlay(Capsule().stroke(Color.red.opacity(0.7), lineWidth: 1))
-                            }
-                            .buttonStyle(PressStyle())
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
-                        Text(tab.title)
-                            .font(.system(size: 28, weight: .bold, design: .serif)).italic()
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        SettingsView(keyEnd: keyEnd)
                     }
                 }
                 TabBar(selection: $tab) { showToast("Chuyển tới: \($0.title)") }
@@ -132,12 +109,18 @@ struct BackgroundView: View {
         GeometryReader { geo in
             ZStack {
                 Color.black
-                Image("SasukeBG")
-                    .resizable().scaledToFill()
-                    .frame(width: geo.size.width, height: geo.size.height)
-                    .overlay(GlowSpots())
-                    .clipped()
-                    .scaleEffect(breathe ? 1.07 : 1.0)
+                Group {
+                    if let path = Bundle.main.path(forResource: "sasuke", ofType: "PNG"),
+                       let image = UIImage(contentsOfFile: path) {
+                        Image(uiImage: image).resizable().scaledToFill()
+                    } else {
+                        Image("SasukeBG").resizable().scaledToFill()
+                    }
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
+                .overlay(GlowSpots())
+                .clipped()
+                .scaleEffect(breathe ? 1.07 : 1.0)
                 FireView().blendMode(.screen)
                 LinearGradient(colors: [.black.opacity(0.5), .clear, .clear, .black.opacity(0.65)],
                                startPoint: .top, endPoint: .bottom)
@@ -537,28 +520,7 @@ struct HomeView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 23)
 
-            GlowCard(radius: 22) {
-                HStack(spacing: 12) {
-                    IconBadge(name: "lock.shield.fill")
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("XÁC THỰC THÀNH CÔNG").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
-                        Text("Phiên truy cập đã được mở").font(.system(size: 12)).foregroundStyle(Color.subText)
-                    }
-                    Spacer()
-                    PulseDot()
-                }
-                .padding(.leading, 12).padding(.trailing, 18).frame(height: 58)
-            }
-            .padding(.horizontal, 20).padding(.top, 12)
-
-            SectionTitle().padding(.horizontal, 22).padding(.top, 20)
-
-            VStack(spacing: 11) {
-                MenuRow(icon: "person.crop.circle", title: "Tài khoản", subtitle: "Thông tin và trạng thái phiên") { open("Đang mở: Tài khoản"); onMenu(.account) }
-                MenuRow(icon: "slider.horizontal.3", title: "Cài đặt", subtitle: "Tùy chỉnh giao diện ứng dụng") { open("Đang mở: Cài đặt"); onMenu(.settings) }
-                MenuRow(icon: "questionmark.circle", title: "Trợ giúp", subtitle: "Hướng dẫn sử dụng và hỗ trợ") { open("Đang mở: Trợ giúp"); onMenu(.help) }
-            }
-            .padding(.horizontal, 20).padding(.top, 12)
+            Spacer(minLength: 18)
 
             VStack(spacing: 3) {
                 HStack(spacing: 6) {
@@ -572,6 +534,62 @@ struct HomeView: View {
             }
             .padding(.top, 14).padding(.bottom, 8)
         }
+    }
+}
+
+// MARK: - Settings
+
+struct SettingsView: View {
+    let keyEnd: Date?
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Text("CÀI ĐẶT")
+                .font(.system(size: 27, weight: .bold, design: .serif)).italic()
+                .foregroundStyle(.white)
+                .shadow(color: .neon, radius: 9)
+                .padding(.top, 34)
+
+            GlowCard(radius: 24) {
+                HStack(spacing: 14) {
+                    IconBadge(name: "message.fill")
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("ZALO ADMIN")
+                            .font(.system(size: 10, weight: .bold)).tracking(2)
+                            .foregroundStyle(Color.lavender)
+                        Text("Mờ TịnhVN")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(.white)
+                    }
+                    Spacer()
+                }
+                .padding(.horizontal, 14).frame(minHeight: 76)
+            }
+
+            GlowCard(radius: 24) {
+                HStack(spacing: 14) {
+                    IconBadge(name: "key.fill")
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("THỜI HẠN KEY")
+                            .font(.system(size: 10, weight: .bold)).tracking(2)
+                            .foregroundStyle(Color.lavender)
+                        if let keyEnd {
+                            KeyTimeText(end: keyEnd)
+                            Text("Hết hạn: " + keyEnd.formatted(date: .numeric, time: .shortened))
+                                .font(.system(size: 11)).foregroundStyle(Color.subText)
+                        } else {
+                            Text("Chưa nhận được thời hạn từ máy chủ")
+                                .font(.system(size: 12)).foregroundStyle(Color.subText)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 14)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
 
