@@ -10,18 +10,22 @@ private enum SASUKEKeychain {
     private static let service = "com.sasuke.key-auth"
     private static let account = "verified-key"
 
-    static func save(_ key: String) {
+    @discardableResult
+    static func save(_ key: String) -> Bool {
+        guard !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
         let data = Data(key.utf8)
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account
         ]
-        SecItemDelete(query as CFDictionary)
+        let update: [String: Any] = [kSecValueData as String: data]
+        let status = SecItemUpdate(query as CFDictionary, update as CFDictionary)
+        if status == errSecSuccess { return true }
         var item = query
         item[kSecValueData as String] = data
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        SecItemAdd(item as CFDictionary, nil)
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
     }
 
     static func load() -> String? {
@@ -75,7 +79,7 @@ struct ContentView: View {
                 .transition(.opacity.combined(with: .move(edge: .trailing)))
             } else {
                 KeyWebsiteView { verifiedKey in
-                    SASUKEKeychain.save(verifiedKey)
+                    guard SASUKEKeychain.save(verifiedKey) else { return }
                     withAnimation(.spring(response: 0.55, dampingFraction: 0.86)) {
                         isAuthenticated = true
                     }
@@ -137,50 +141,81 @@ private struct KeyWebsiteView: UIViewRepresentable {
         let contentController = WKUserContentController()
         let successScript = """
         (function() {
-            if (window.__sasukeKeyObserverInstalled) return;
-            window.__sasukeKeyObserverInstalled = true;
-            var alreadySent = false;
+            if (window.__sasukeKeyBridge) return;
+            window.__sasukeKeyBridge = true;
+            var sent = false;
             var pendingKey = "";
 
-            function captureKey() {
-                var field = document.querySelector('input[type="password"], input[name*="key" i], input[placeholder*="key" i], #keyInput');
-                if (field && field.value) pendingKey = field.value.trim();
+            function remember(value) {
+                if (!value) return;
+                try {
+                    var body = typeof value === "string" ? JSON.parse(value) : value;
+                    if (body && typeof body.key === "string" && body.key.trim()) {
+                        pendingKey = body.key.trim();
+                    }
+                } catch (_) {}
             }
 
             document.addEventListener("input", function(event) {
-                if (event.target && event.target.matches('input')) captureKey();
-            }, true);
-            document.addEventListener("submit", captureKey, true);
-            document.addEventListener("click", function(event) {
-                if (event.target && event.target.closest("button")) captureKey();
+                var el = event.target;
+                if (el && el.value && el.matches("input,textarea")) {
+                    if (el.type === "password" || /key|code|license|serial/i.test((el.name || "") + " " + (el.id || "") + " " + (el.placeholder || ""))) {
+                        pendingKey = el.value.trim();
+                    }
+                }
             }, true);
 
-            function checkKeySuccess() {
-                if (alreadySent || !document.body) return;
-                var pageText = document.body.innerText || "";
-                if (/xác thực thành công/i.test(pageText)) {
-                    captureKey();
-                    if (!pendingKey) return;
-                    alreadySent = true;
-                    window.webkit.messageHandlers.sasukeKeySuccess.postMessage({
-                        status: "success",
-                        key: pendingKey
+            function notifySuccess() {
+                if (sent || !pendingKey) return;
+                sent = true;
+                window.webkit.messageHandlers.sasukeKeySuccess.postMessage({
+                    status: "success",
+                    key: pendingKey
+                });
+            }
+
+            var originalFetch = window.fetch;
+            if (originalFetch) {
+                window.fetch = function(input, init) {
+                    var url = typeof input === "string" ? input : (input && input.url) || "";
+                    var body = init && init.body;
+                    if (url.indexOf("/api/verify") !== -1 && body) remember(body);
+                    return originalFetch.apply(this, arguments).then(function(response) {
+                        if (url.indexOf("/api/verify") !== -1) {
+                            response.clone().json().then(function(json) {
+                                if (json && (json.ok === true || json.success === true || json.valid === true)) notifySuccess();
+                            }).catch(function() {});
+                        }
+                        return response;
+                    });
+                };
+            }
+
+            var originalOpen = XMLHttpRequest.prototype.open;
+            var originalSend = XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.open = function(method, url) {
+                this.__sasukeVerifyRequest = String(url).indexOf("/api/verify") !== -1;
+                return originalOpen.apply(this, arguments);
+            };
+            XMLHttpRequest.prototype.send = function(body) {
+                if (this.__sasukeVerifyRequest && body) remember(body);
+                if (this.__sasukeVerifyRequest) {
+                    this.addEventListener("load", function() {
+                        try {
+                            var json = JSON.parse(this.responseText);
+                            if (json && (json.ok === true || json.success === true || json.valid === true)) notifySuccess();
+                        } catch (_) {}
                     });
                 }
-            }
+                return originalSend.apply(this, arguments);
+            };
 
-            var observer = new MutationObserver(checkKeySuccess);
-            function beginObserving() {
-                if (!document.body) return;
-                observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-                checkKeySuccess();
-            }
-
-            if (document.readyState === "loading") {
-                document.addEventListener("DOMContentLoaded", beginObserving, { once: true });
-            } else {
-                beginObserving();
-            }
+            var observer = new MutationObserver(function() {
+                if (!pendingKey || sent || !document.body) return;
+                var text = document.body.innerText || "";
+                if (/xác thực thành công|key hợp lệ|đã kích hoạt|verification successful|successfully verified/i.test(text)) notifySuccess();
+            });
+            if (document.documentElement) observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
         })();
         """
         contentController.addUserScript(
