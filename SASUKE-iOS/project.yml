@@ -17,6 +17,7 @@ targets:
     platform: iOS
     sources:
       - path: Sources/ContentView.swift
+      - path: Sources/RepositoryFilesView.swift
       - path: Sources/SASUKEApp.swift
       - path: Sources/SasukeReplicaView.swift
     resources:
