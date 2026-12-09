@@ -367,8 +367,8 @@ private struct MysticMist: View {
                             LinearGradient(
                                 colors: [
                                     Color.white.opacity(0.015),
-                                    Color(red: 0.72, green: 0.56, blue: 1).opacity(0.13),
-                                    Color(red: 0.42, green: 0.20, blue: 0.78).opacity(0.08),
+                                    Color(red: 0.72, green: 0.56, blue: 1).opacity(0.26),
+                                    Color(red: 0.42, green: 0.20, blue: 0.78).opacity(0.18),
                                     .clear
                                 ],
                                 startPoint: .leading,
@@ -379,25 +379,25 @@ private struct MysticMist: View {
                             width: geo.size.width * (0.72 + CGFloat(index % 3) * 0.20),
                             height: 54 + CGFloat(index % 3) * 32
                         )
-                        .blur(radius: 24 + CGFloat(index % 3) * 10)
+                        .blur(radius: 19 + CGFloat(index % 3) * 8)
                         .rotationEffect(.degrees(index.isMultiple(of: 2) ? -9 : 8))
                         .offset(
-                            x: (drift ? 1 : -1) * (34 + CGFloat(index * 13)),
+                            x: (drift ? 1 : -1) * (65 + CGFloat(index * 18)),
                             y: geo.size.height * (0.16 + CGFloat(index) * 0.105)
                         )
-                        .opacity(breathe ? 0.95 : 0.52)
+                        .opacity(breathe ? 1.0 : 0.72)
                 }
 
                 ForEach(0..<4, id: \.self) { index in
                     Ellipse()
-                        .fill(Color(red: 0.78, green: 0.68, blue: 1).opacity(0.075))
+                        .fill(Color(red: 0.78, green: 0.55, blue: 1).opacity(0.16))
                         .frame(width: geo.size.width * 0.82, height: 34)
                         .blur(radius: 29)
                         .offset(
-                            x: drift ? geo.size.width * 0.20 : -geo.size.width * 0.20,
+                            x: drift ? geo.size.width * 0.32 : -geo.size.width * 0.32,
                             y: geo.size.height * (0.28 + CGFloat(index) * 0.19)
                         )
-                        .opacity(breathe ? 0.8 : 0.35)
+                        .opacity(breathe ? 1.0 : 0.62)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
