@@ -73,6 +73,17 @@ private enum SASUKEFeaturePatchManager {
     }
 }
 
+// API dùng chung cho giao diện Build #86; chỉ thay đổi cấu hình trong sandbox SASUKE.
+enum SASUKEFeaturePatchAPI {
+    static func set(_ feature: String, enabled: Bool) throws {
+        if enabled {
+            try SASUKEFeaturePatchManager.apply(feature)
+        } else {
+            try SASUKEFeaturePatchManager.restore(feature)
+        }
+    }
+}
+
 private enum SASUKEKeychain {
     private static let service = "com.sasuke.key-auth"
     private static let account = "verified-key"
