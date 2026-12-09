@@ -259,17 +259,13 @@ private struct KeyWebsiteView: UIViewRepresentable {
 }
 
 private enum SASUKETab: String, CaseIterable {
-    case home = "Trang chủ"
-    case account = "Tài khoản"
+    case functions = "Chức năng"
     case settings = "Cài đặt"
-    case help = "Trợ giúp"
 
     var icon: String {
         switch self {
-        case .home: return "house.fill"
-        case .account: return "person.crop.circle.fill"
+        case .functions: return "square.grid.2x2.fill"
         case .settings: return "gearshape.fill"
-        case .help: return "questionmark.circle.fill"
         }
     }
 }
@@ -328,7 +324,7 @@ private struct SasukeLogo: View {
 
 private struct SASUKEHomeView: View {
     let onLogout: () -> Void
-    @State private var selectedTab: SASUKETab = .home
+    @State private var selectedTab: SASUKETab = .functions
     @State private var glow = false
     private let purple = Color(red: 0.66, green: 0.33, blue: 0.97)
 
@@ -359,10 +355,8 @@ private struct SASUKEHomeView: View {
                     VStack(alignment: .leading, spacing: 22) {
                         header
                         switch selectedTab {
-                        case .home: homeContent
-                        case .account: accountContent
+                        case .functions: homeContent
                         case .settings: settingsContent
-                        case .help: helpContent
                         }
                     }
                     .padding(.horizontal, 18)
@@ -425,50 +419,30 @@ private struct SASUKEHomeView: View {
     }
 
     private var homeContent: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 9) {
-                Text("CHÀO MỪNG TRỞ LẠI")
-                    .font(.system(size: 12, weight: .heavy)).tracking(3)
-                    .foregroundStyle(Color(red: 0.85, green: 0.71, blue: 1))
-                Text("Sẵn sàng khám phá?")
-                    .font(.system(size: 31, weight: .bold, design: .serif)).italic()
-                    .foregroundStyle(LinearGradient(colors: [.white, Color(red: 0.78, green: 0.66, blue: 1)],
-                                                    startPoint: .top, endPoint: .bottom))
-                    .shadow(color: purple.opacity(0.75), radius: 8)
-                Text("Quản lý và tùy chỉnh trải nghiệm ứng dụng SASUKE.")
-                    .font(.system(size: 15))
-                    .foregroundStyle(.white.opacity(0.76))
+        VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("CHÀO MỪNG ĐẾN VỚI SASUKE")
+                    .font(.system(size: 11, weight: .bold)).tracking(2.5)
+                    .foregroundStyle(Color(red: 0.82, green: 0.68, blue: 1))
+                Text("Trung tâm chức năng")
+                    .font(.system(size: 27, weight: .bold, design: .serif))
+                    .foregroundStyle(.white)
+                Text("Hệ thống đã sẵn sàng.")
+                    .font(.system(size: 14))
+                    .foregroundStyle(.white.opacity(0.66))
             }
             statusCard
-            sectionTitle("TRUNG TÂM ỨNG DỤNG")
-            menuCard(icon: "person.crop.circle.fill", title: "Tài khoản", subtitle: "Thông tin và trạng thái phiên") { selectedTab = .account }
-            menuCard(icon: "slider.horizontal.3", title: "Cài đặt", subtitle: "Tùy chỉnh ứng dụng") { selectedTab = .settings }
-            menuCard(icon: "questionmark.circle.fill", title: "Trợ giúp", subtitle: "Hướng dẫn và hỗ trợ") { selectedTab = .help }
-            Text("SASUKE • iOS")
-                .font(.system(size: 10, weight: .bold)).tracking(5)
-                .foregroundStyle(.white.opacity(0.48))
-                .frame(maxWidth: .infinity).padding(.top, 3)
-        }
-    }
-
-    private var statusCard: some View {
-        HStack(spacing: 13) {
-            Image(systemName: "lock.shield.fill")
-                .font(.system(size: 25)).foregroundStyle(.green)
-                .frame(width: 48, height: 48)
-                .background(.green.opacity(0.12), in: Circle())
-            VStack(alignment: .leading, spacing: 4) {
-                Text("XÁC THỰC THÀNH CÔNG")
-                    .font(.system(size: 13, weight: .heavy)).foregroundStyle(.white)
-                Text("Phiên truy cập đã được mở")
-                    .font(.system(size: 12)).foregroundStyle(.white.opacity(0.65))
+            HStack(spacing: 10) {
+                Image(systemName: "sparkles")
+                    .foregroundStyle(Color(red: 0.82, green: 0.62, blue: 1))
+                Text("Chức năng sẽ hiển thị tại đây.")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.78))
+                Spacer(minLength: 0)
             }
-            Spacer()
-            Circle().fill(.green).frame(width: 9, height: 9)
-                .shadow(color: .green, radius: 8)
+            .padding(16)
+            .panelStyle(purple: purple)
         }
-        .padding(15)
-        .panelStyle(purple: purple)
     }
 
     private var accountContent: some View {
@@ -499,31 +473,40 @@ private struct SASUKEHomeView: View {
     }
 
     private var settingsContent: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 15) {
             sectionTitle("CÀI ĐẶT")
             HStack(spacing: 12) {
-                Image(systemName: "shield.lefthalf.filled").font(.title2).foregroundStyle(purple)
+                Image(systemName: "crown.fill")
+                    .font(.title2).foregroundStyle(Color.pink)
+                    .frame(width: 44, height: 44)
+                    .background(Color.purple.opacity(0.22), in: Circle())
                 VStack(alignment: .leading, spacing: 4) {
                     Text("ADMIN").font(.system(size: 14, weight: .heavy)).tracking(2).foregroundStyle(.white)
-                    Text("Quản trị viên SASUKE").font(.caption).foregroundStyle(.white.opacity(0.6))
+                    Text("Quản trị viên SASUKE").font(.caption).foregroundStyle(.white.opacity(0.62))
                 }
                 Spacer()
             }
             .padding(16).panelStyle(purple: purple)
-            VStack(alignment: .leading, spacing: 8) {
-                Label("THỜI GIAN KEY", systemImage: "key.fill")
-                    .font(.system(size: 12, weight: .heavy)).foregroundStyle(purple)
-                Text("--:--:--").font(.system(size: 25, weight: .bold).monospacedDigit()).foregroundStyle(.white)
-                Text("Đồng hồ sẽ hiển thị khi máy chủ xác thực cung cấp thời hạn KEY.")
-                    .font(.caption).foregroundStyle(.white.opacity(0.58))
+
+            VStack(alignment: .leading, spacing: 9) {
+                Label("KEY TIME", systemImage: "key.fill")
+                    .font(.system(size: 12, weight: .heavy)).tracking(1.5)
+                    .foregroundStyle(purple)
+                Text("-- : -- : --")
+                    .font(.system(size: 25, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(.white)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(17).panelStyle(purple: purple)
+
             Link(destination: URL(string: "https://zalo.me/84362627341")!) {
-                Label("Liên hệ hỗ trợ qua Zalo", systemImage: "message.fill")
-                    .font(.headline).foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(17).panelStyle(purple: purple)
+                HStack(spacing: 12) {
+                    Image(systemName: "message.fill").foregroundStyle(.white)
+                    Text("Zalo Mờ TịnhVN").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                    Spacer()
+                    Image(systemName: "arrow.up.right").foregroundStyle(.white.opacity(0.7))
+                }
+                .padding(17).panelStyle(purple: purple)
             }
         }
     }
