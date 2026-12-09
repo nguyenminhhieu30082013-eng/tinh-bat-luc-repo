@@ -550,35 +550,59 @@ struct SettingsView: View {
                 .shadow(color: .neon, radius: 9)
                 .padding(.top, 34)
 
-            GlowCard(radius: 24) {
-                HStack(spacing: 14) {
-                    IconBadge(name: "message.fill")
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("ZALO ADMIN")
-                            .font(.system(size: 10, weight: .bold)).tracking(2)
-                            .foregroundStyle(Color.lavender)
-                        Text("Mờ TịnhVN")
-                            .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(.white)
+            Link(destination: URL(string: "https://zalo.me/84362627341")!) {
+                GlowCard(radius: 24) {
+                    HStack(spacing: 14) {
+                        IconBadge(name: "message.fill")
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("ZALO ADMIN")
+                                .font(.system(size: 10, weight: .bold)).tracking(2)
+                                .foregroundStyle(Color.lavender)
+                            Text("Mờ TịnhVN")
+                                .font(.system(size: 17, weight: .bold))
+                                .foregroundStyle(.white)
+                            Text("zalo.me/84362627341")
+                                .font(.system(size: 11)).foregroundStyle(Color.subText)
+                        }
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                            .foregroundStyle(Color.neonPink)
                     }
-                    Spacer()
+                    .padding(.horizontal, 14).frame(minHeight: 82)
                 }
-                .padding(.horizontal, 14).frame(minHeight: 76)
             }
+            .buttonStyle(.plain)
 
             GlowCard(radius: 24) {
                 HStack(spacing: 14) {
                     IconBadge(name: "key.fill")
-                    VStack(alignment: .leading, spacing: 7) {
+                    VStack(alignment: .leading, spacing: 8) {
                         Text("THỜI HẠN KEY")
                             .font(.system(size: 10, weight: .bold)).tracking(2)
                             .foregroundStyle(Color.lavender)
                         if let keyEnd {
-                            KeyTimeText(end: keyEnd)
-                            Text("Hết hạn: " + keyEnd.formatted(date: .numeric, time: .shortened))
-                                .font(.system(size: 11)).foregroundStyle(Color.subText)
+                            TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                                let remaining = max(0, Int(keyEnd.timeIntervalSince(timeline.date)))
+                                if remaining == 0 {
+                                    Text("KEY ĐÃ HẾT HẠN")
+                                        .font(.system(size: 15, weight: .heavy))
+                                        .foregroundStyle(.red)
+                                } else {
+                                    let days = remaining / 86_400
+                                    let hours = (remaining % 86_400) / 3_600
+                                    let minutes = (remaining % 3_600) / 60
+                                    let seconds = remaining % 60
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("Còn \(days) ngày \(String(format: "%02d:%02d:%02d", hours, minutes, seconds))")
+                                            .font(.system(size: 17, weight: .heavy, design: .rounded))
+                                            .monospacedDigit().foregroundStyle(Color.lavender)
+                                        Text("Hết hạn: " + keyEnd.formatted(date: .long, time: .shortened))
+                                            .font(.system(size: 11)).foregroundStyle(Color.subText)
+                                    }
+                                }
+                            }
                         } else {
-                            Text("Chưa nhận được thời hạn từ máy chủ")
+                            Text("Máy chủ chưa trả về ngày hết hạn KEY")
                                 .font(.system(size: 12)).foregroundStyle(Color.subText)
                         }
                     }
