@@ -354,6 +354,91 @@ private struct PurpleWisps: View {
     }
 }
 
+private struct SharinganTomoe: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.width * 0.52, y: rect.height * 0.02))
+        path.addCurve(
+            to: CGPoint(x: rect.width * 0.78, y: rect.height * 0.72),
+            control1: CGPoint(x: rect.width * 1.02, y: rect.height * 0.20),
+            control2: CGPoint(x: rect.width * 0.98, y: rect.height * 0.58)
+        )
+        path.addCurve(
+            to: CGPoint(x: rect.width * 0.18, y: rect.height * 0.62),
+            control1: CGPoint(x: rect.width * 0.55, y: rect.height * 0.96),
+            control2: CGPoint(x: rect.width * 0.18, y: rect.height * 0.98)
+        )
+        path.addCurve(
+            to: CGPoint(x: rect.width * 0.52, y: rect.height * 0.02),
+            control1: CGPoint(x: rect.width * 0.52, y: rect.height * 0.38),
+            control2: CGPoint(x: rect.width * 0.18, y: rect.height * 0.20)
+        )
+        path.closeSubpath()
+        return path
+    }
+}
+
+private struct SharinganEyeView: View {
+    var size: CGFloat = 34
+    @State private var rotating = false
+    @State private var pulsing = false
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(Color.red.opacity(pulsing ? 0.34 : 0.18))
+                .frame(width: size * 1.28, height: size * 1.28)
+                .blur(radius: size * 0.22)
+
+            Circle()
+                .fill(RadialGradient(
+                    colors: [Color(red: 1.0, green: 0.36, blue: 0.28), Color(red: 0.78, green: 0.02, blue: 0.08), Color(red: 0.28, green: 0.0, blue: 0.04)],
+                    center: .center,
+                    startRadius: 1,
+                    endRadius: size * 0.52
+                ))
+                .overlay(Circle().stroke(Color.black, lineWidth: max(1.2, size * 0.045)))
+                .overlay(Circle().stroke(Color.red.opacity(0.9), lineWidth: max(0.8, size * 0.025)).padding(size * 0.10))
+                .overlay {
+                    GeometryReader { geo in
+                        let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
+                        let orbit = size * 0.29
+                        ZStack {
+                            ForEach(0..<3, id: \.self) { index in
+                                let angle = Double(index) * 2 * Double.pi / 3
+                                SharinganTomoe()
+                                    .fill(Color.black)
+                                    .frame(width: size * 0.19, height: size * 0.27)
+                                    .rotationEffect(.radians(angle + .pi))
+                                    .position(
+                                        x: center.x + CGFloat(sin(angle)) * orbit,
+                                        y: center.y - CGFloat(cos(angle)) * orbit
+                                    )
+                            }
+                            Circle()
+                                .fill(Color.black)
+                                .frame(width: size * 0.23, height: size * 0.23)
+                                .position(x: center.x, y: center.y)
+                            Circle()
+                                .fill(Color.white.opacity(0.55))
+                                .frame(width: size * 0.07, height: size * 0.07)
+                                .position(x: center.x - size * 0.10, y: center.y - size * 0.11)
+                        }
+                        .rotationEffect(.degrees(rotating ? 360 : 0))
+                    }
+                }
+                .frame(width: size, height: size)
+                .shadow(color: .red.opacity(0.75), radius: pulsing ? size * 0.30 : size * 0.16)
+        }
+        .frame(width: size * 1.30, height: size * 1.30)
+        .onAppear {
+            withAnimation(.linear(duration: 18).repeatForever(autoreverses: false)) { rotating = true }
+            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { pulsing = true }
+        }
+        .accessibilityLabel("Sharingan")
+    }
+}
+
 private struct SasukeLogo: View {
     @State private var shine = false
     var body: some View {
@@ -457,10 +542,7 @@ private struct SASUKEHomeView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 8) {
-                    Image(systemName: "eye.fill")
-                        .font(.system(size: 25, weight: .bold))
-                        .foregroundStyle(Color.pink)
-                        .shadow(color: .pink, radius: 8)
+                    SharinganEyeView(size: 29)
                     SasukeLogo()
                 }
                 Text("A D M I N")
@@ -602,10 +684,7 @@ private struct SASUKEHomeView: View {
                 .frame(width: 132, height: 132)
                 .overlay(Circle().stroke(purple.opacity(0.20), lineWidth: 1).padding(12))
                 .overlay {
-                    Image(systemName: "eye.fill")
-                        .font(.system(size: 38, weight: .light))
-                        .foregroundStyle(Color.white.opacity(0.78))
-                        .shadow(color: .pink.opacity(0.8), radius: 13)
+                    SharinganEyeView(size: 58)
                 }
                 .offset(x: 230, y: 3)
                 .opacity(0.8)
