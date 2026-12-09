@@ -109,4 +109,5 @@ jobs:
             --latest
 
 # Rebuild requested: regenerate the AppIcon catalog from Sources/sasuke.PNG.
+# Key auth: persist KEY/device ID in iOS Keychain and refresh native Worker verification on launch.
 # Rebuild after adding persisted SASUKE appearance switches.
