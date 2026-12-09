@@ -175,10 +175,20 @@ private struct KeyWebsiteView: UIViewRepresentable {
                 if (sent || !pendingKey) return;
                 sent = true;
                 var expiry = null;
-                if (json) {
-                    var keys = ["expiresAt","expires_at","expiry","expires","expiration","expirationDate","validUntil","valid_until","endDate","end_date"];
-                    for (var i = 0; i < keys.length; i++) { if (json[keys[i]] != null) { expiry = json[keys[i]]; break; } }
+                var expiryKeys = ["expiresAt","expires_at","expiry","expires","expiration","expirationDate","expiration_date","validUntil","valid_until","endDate","end_date","expireAt","expire_at","expiresOn","expires_on"];
+                function findExpiry(value, depth) {
+                    if (!value || typeof value !== "object" || depth > 5) return null;
+                    for (var i = 0; i < expiryKeys.length; i++) {
+                        if (value[expiryKeys[i]] != null) return value[expiryKeys[i]];
+                    }
+                    var nested = ["data","result","key","license","record","payload"];
+                    for (var j = 0; j < nested.length; j++) {
+                        var found = findExpiry(value[nested[j]], depth + 1);
+                        if (found != null) return found;
+                    }
+                    return null;
                 }
+                expiry = findExpiry(json, 0);
                 window.webkit.messageHandlers.sasukeKeySuccess.postMessage({ status: "success", key: pendingKey, expiry: expiry });
             }
 
@@ -268,6 +278,16 @@ private struct KeyWebsiteView: UIViewRepresentable {
 
     private static func parseExpiry(_ value: Any?) -> Date? {
         guard let value, !(value is NSNull) else { return nil }
+        if let dictionary = value as? [String: Any] {
+            let keys = ["expiresAt","expires_at","expiry","expires","expiration","expirationDate","expiration_date","validUntil","valid_until","endDate","end_date","expireAt","expire_at","expiresOn","expires_on"]
+            for key in keys {
+                if let date = parseExpiry(dictionary[key]) { return date }
+            }
+            for key in ["data","result","key","license","record","payload"] {
+                if let date = parseExpiry(dictionary[key]) { return date }
+            }
+            return nil
+        }
         if let number = value as? NSNumber {
             let raw = number.doubleValue
             return Date(timeIntervalSince1970: raw > 10_000_000_000 ? raw / 1000 : raw)
@@ -280,7 +300,7 @@ private struct KeyWebsiteView: UIViewRepresentable {
         if let date = iso.date(from: string) { return date }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        for format in ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss.SSSZ", "yyyy-MM-dd"] {
+        for format in ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss.SSSZ", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd"] {
             formatter.dateFormat = format
             if let date = formatter.date(from: string) { return date }
         }
@@ -289,29 +309,7 @@ private struct KeyWebsiteView: UIViewRepresentable {
 }
 
 private func parseKeyExpiry(_ json: [String: Any]) -> Date? {
-    let keys = ["expiresAt", "expires_at", "expiry", "expires", "expiration", "expirationDate", "validUntil", "valid_until", "endDate", "end_date"]
-    for key in keys {
-        if let value = json[key] {
-            if let number = value as? NSNumber {
-                let raw = number.doubleValue
-                return Date(timeIntervalSince1970: raw > 10_000_000_000 ? raw / 1000 : raw)
-            }
-            if let string = value as? String {
-                if let number = Double(string) {
-                    return Date(timeIntervalSince1970: number > 10_000_000_000 ? number / 1000 : number)
-                }
-                let iso = ISO8601DateFormatter()
-                if let date = iso.date(from: string) { return date }
-                let formatter = DateFormatter()
-                formatter.locale = Locale(identifier: "en_US_POSIX")
-                for format in ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss.SSSZ", "yyyy-MM-dd"] {
-                    formatter.dateFormat = format
-                    if let date = formatter.date(from: string) { return date }
-                }
-            }
-        }
-    }
-    return nil
+    KeyWebsiteView.parseExpiry(json)
 }
 
 private enum SASUKETab: String, CaseIterable {
