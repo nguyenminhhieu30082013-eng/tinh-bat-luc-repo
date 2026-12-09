@@ -57,26 +57,7 @@ struct SasukeRootView: View {
     var onLogout: () -> Void = {}
 
     var body: some View {
-        ZStack {
-            BackgroundView().ignoresSafeArea()
-            VStack(spacing: 0) {
-                Group {
-                    if tab == .home {
-                        HomeView(keyEnd: keyEnd, username: username, onMenu: onMenu, open: showToast)
-                    } else {
-                        SettingsView(keyEnd: keyEnd)
-                    }
-                }
-                TabBar(selection: $tab) { showToast("Chuyển tới: \($0.title)") }
-            }
-            if let toast {
-                ToastView(text: toast)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .padding(.top, 60)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                    .allowsHitTesting(false)
-            }
-        }
+        SASUKEHomeView(keyExpiry: keyEnd, onLogout: onLogout)
     }
 
     func showToast(_ text: String) {
