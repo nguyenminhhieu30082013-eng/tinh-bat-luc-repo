@@ -835,24 +835,24 @@ private struct SASUKEHomeView: View {
                 subtitle: "Công tắc chỉ lưu cấu hình trong SASUKE.",
                 icon: "scope",
                 featureKey: "aim-co-ui",
-                usesSharingan: true,
-                isOn: $aimCoUIEnabled
+                isOn: $aimCoUIEnabled,
+                usesSharingan: true
             )
             functionSwitchRow(
                 title: "AIMLOCK",
                 subtitle: "Công tắc chỉ lưu cấu hình trong SASUKE.",
                 icon: "viewfinder",
                 featureKey: "aimlock-ui",
-                usesSharingan: true,
-                isOn: $aimLockUIEnabled
+                isOn: $aimLockUIEnabled,
+                usesSharingan: true
             )
             functionSwitchRow(
                 title: "AIMHEAD",
                 subtitle: "Công tắc chỉ lưu cấu hình trong SASUKE.",
                 icon: "target",
                 featureKey: "aimhead-ui",
-                usesSharingan: true,
-                isOn: $aimHeadUIEnabled
+                isOn: $aimHeadUIEnabled,
+                usesSharingan: true
             )
         }
     }
