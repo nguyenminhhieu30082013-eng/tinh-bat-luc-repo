@@ -600,7 +600,8 @@ private struct SASUKEHomeView: View {
             LinearGradient(colors: [.black.opacity(0.40), Color(red: 0.07, green: 0.01, blue: 0.15).opacity(0.66), .black.opacity(0.88)],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
-            PurpleWisps().ignoresSafeArea()\n            MysticMist().ignoresSafeArea()
+            PurpleWisps().ignoresSafeArea()
+            MysticMist().ignoresSafeArea()
 
             Circle()
                 .fill(purple.opacity(glow ? 0.22 : 0.08))
