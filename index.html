@@ -46,6 +46,15 @@ input{width:100%;padding:15px;border-radius:12px;border:1px solid #7930a8;backgr
 .switch[aria-checked="true"]{background:#8514e8;box-shadow:0 0 13px #ad3cff}
 .switch[aria-checked="true"]:after{transform:translateX(22px);background:white;box-shadow:0 0 8px white}
 .hint{font-size:11px;color:#bba4cd;line-height:1.55;margin:12px 5px 4px}
+.devicePage{margin-top:17px;padding:18px;background:var(--panel);border:1px solid #9d30e8;border-radius:20px;box-shadow:0 0 18px #9d30e833}
+.deviceGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.deviceStat{padding:13px;border:1px solid #7625aa;border-radius:13px;background:#100719}
+.deviceStat small{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+.deviceStat strong{font-size:15px;color:#f3dcff}
+.repoUrl{font-size:11px;line-height:1.5;overflow-wrap:anywhere;color:#dcb7ff;background:#0b0612;padding:12px;border-radius:10px;border:1px solid #592080}
+.secondary{width:100%;border:1px solid #9d49d4;border-radius:12px;padding:12px;color:#f5eaff;font-weight:800;background:#1b0c2b;margin-top:9px}
+.stepList{padding-left:19px;color:#d8c3e9;font-size:12px;line-height:1.7}
+
 .action{margin-top:12px}
 .nav{position:fixed;z-index:5;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,680px);padding:10px 8px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);background:#10071beF;border:1px solid #9d31e8;border-bottom:0;border-radius:22px 22px 0 0;box-shadow:0 0 25px #a42aff55}
 .nav button{background:none;border:0;color:#c8a0e8;font-size:11px;font-weight:700;padding:4px}
@@ -84,6 +93,31 @@ input{width:100%;padding:15px;border-radius:12px;border:1px solid #7930a8;backgr
 <div class="action"><button class="primary" id="openSelected" disabled>CHỌN MỘT PATCH ĐỂ MỞ BẰNG 3105</button></div>
 <p class="hint" id="actionStatus" role="status"></p>
 </section>
+
+<section class="devicePage hidden" id="devicePage">
+ <div class="sectionTitle">THÔNG TIN ỨNG DỤNG 3105</div>
+ <p class="muted">Thông tin được đối chiếu từ mã nguồn và hướng dẫn công khai của 3105.</p>
+ <div class="deviceGrid">
+  <div class="deviceStat"><small>Phiên bản mã nguồn</small><strong>1.1.1</strong></div>
+  <div class="deviceStat"><small>Giao thức mở app</small><strong>threeoneosfive://</strong></div>
+  <div class="deviceStat"><small>iOS tối thiểu của app</small><strong>16.0</strong></div>
+  <div class="deviceStat"><small>Định dạng patch</small><strong>.3105</strong></div>
+ </div>
+ <div class="sectionTitle">KẾT NỐI KHO SASUKE VỚI 3105</div>
+ <p class="muted">Sao chép URL repo.json rồi mở 3105 → Nguồn → thêm URL đầy đủ để đồng bộ kho.</p>
+ <div class="repoUrl" id="repoAddress">https://raw.githubusercontent.com/nguyenminhhieu30082013-eng/tinh-bat-luc-repo/main/repo.json</div>
+ <button class="secondary" id="copyRepo">SAO CHÉP URL KHO 3105</button>
+ <div class="sectionTitle" style="margin-top:18px">CÁCH NHẬP PATCH TỪ SASUKE</div>
+ <ol class="stepList">
+  <li>Chọn một patch trong mục CHỨC NĂNG hoặc ANTIBAN.</li>
+  <li>Bật công tắc để chọn patch, sau đó nhấn nút mở bằng 3105.</li>
+  <li>3105 tải gói qua HTTPS và kiểm tra checksum SHA-256 cùng cấu trúc gói.</li>
+  <li>Mở patch đã nhập trong 3105, kiểm tra ứng dụng đích rồi tự xác nhận Áp dụng.</li>
+ </ol>
+ <p class="hint">Lưu ý: website chỉ gửi yêu cầu nhập gói vào 3105. Website không thể tự nhấn Apply hoặc bỏ qua bước xác nhận trong ứng dụng.</p>
+ <p class="hint" id="deviceStatus" role="status"></p>
+</section>
+
 </section>
 </main>
 
@@ -121,6 +155,7 @@ async function verifyKey(){
  }catch(error){status.textContent="Không thể kết nối máy chủ xác thực. Hãy thử lại.";}
  finally{btn.disabled=false;btn.textContent="XÁC THỰC KEY";}
 }
+document.getElementById("copyRepo").addEventListener("click",async()=>{const value=document.getElementById("repoAddress").textContent;const status=document.getElementById("deviceStatus");try{await navigator.clipboard.writeText(value);status.textContent="Đã sao chép URL kho. Hãy dán vào mục Nguồn trong 3105.";}catch(e){status.textContent="Không thể tự sao chép trên trình duyệt này. Hãy nhấn giữ URL để sao chép.";}});
 document.getElementById("verifyBtn").addEventListener("click",verifyKey);
 document.getElementById("keyInput").addEventListener("keydown",e=>{if(e.key==="Enter")verifyKey();});
 
@@ -146,7 +181,7 @@ function renderPackages(){
   row.innerHTML=eyeSVG;
   const info=document.createElement("div");info.className="patchName";
   const name=document.createElement("div");name.textContent=pkg.name;
-  const meta=document.createElement("div");meta.className="patchMeta";meta.textContent="v"+(pkg.version||"1.0.0");
+  const meta=document.createElement("div");meta.className="patchMeta";const bytes=Number(pkg.size||0);const sizeLabel=bytes?((bytes/1024).toFixed(1)+" KB"):"Dung lượng chưa rõ";const ranges=Array.isArray(pkg.supportedOS)?pkg.supportedOS.map(r=>r.minimum+"–"+r.maximum).join(", "):"Chưa khai báo iOS";meta.textContent="v"+(pkg.version||"1.0.0")+" · "+sizeLabel+" · iOS "+ranges;
   info.append(name,meta);
   const toggle=document.createElement("button");toggle.className="switch";toggle.type="button";toggle.setAttribute("role","switch");toggle.setAttribute("aria-label","Chọn "+pkg.name);toggle.setAttribute("aria-checked",selectedId===pkg.identifier?"true":"false");
   toggle.addEventListener("click",()=>{
@@ -178,8 +213,10 @@ document.getElementById("openSelected").addEventListener("click",()=>{
 document.querySelectorAll(".nav button").forEach(btn=>btn.addEventListener("click",()=>{
  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b===btn));
  const page=btn.dataset.nav;
+ if(page==="device"){document.querySelector(".panel").classList.add("hidden");document.getElementById("devicePage").classList.remove("hidden");}
+ else {document.querySelector(".panel").classList.remove("hidden");document.getElementById("devicePage").classList.add("hidden");}
  if(page==="patch"){category="AIM";document.querySelectorAll(".tab").forEach((b,i)=>b.classList.toggle("active",i===0));renderPackages();document.getElementById("sectionTitle").textContent="KHO PATCH";}
- else if(page!=="home"){document.getElementById("actionStatus").textContent=page==="device"?"Thông tin thiết bị sẽ được bổ sung ở bước tiếp theo.":"Cài đặt tài khoản sẽ được bổ sung ở bước tiếp theo.";}
+ else if(page==="settings"){document.getElementById("actionStatus").textContent="Mục cài đặt tài khoản sẽ được bổ sung ở bước tiếp theo.";}
 }));
 </script>
 </body>
