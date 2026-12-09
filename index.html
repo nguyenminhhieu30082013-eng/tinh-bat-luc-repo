@@ -1,94 +1,186 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TinhBatLuc Repository</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090411">
+<title>SASUKE — Purple Aura</title>
 <style>
+:root{color-scheme:dark;--bg:#08040f;--panel:rgba(17,8,30,.88);--line:#a72cff;--purple:#8c19ff;--violet:#c66bff;--text:#f7edff;--muted:#bda5d5;--green:#25f58b}
 *{box-sizing:border-box}
-body{margin:0;background:#080808;color:white;font-family:Arial,sans-serif;min-height:100vh;padding:25px}
-main{max-width:480px;margin:70px auto}
-.panel{background:#151515;border:1px solid #333;border-radius:18px;padding:25px}
-h2{text-align:center;letter-spacing:2px}
-p{color:#aaa;text-align:center}
-input,button{width:100%;padding:15px;border-radius:10px;margin-top:12px;font-size:15px}
-input{background:#080808;border:1px solid #444;color:white}
-button{background:white;color:black;border:0;font-weight:bold}
-.item{background:#222;padding:16px;border-radius:12px;margin-top:12px}
-.item a{color:#fff}
-#repo{display:none}
-#status{text-align:center;color:#f5c542}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#4b087e 0,#19072c 35%,#08040f 72%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;padding:0 0 calc(92px + env(safe-area-inset-bottom));}
+button,input{font:inherit}
+button{cursor:pointer}
+.shell{width:min(100%,680px);margin:auto;padding:14px 14px 28px}
+.hero{position:relative;overflow:hidden;min-height:220px;border:1px solid #8122ce;border-radius:25px;padding:24px 20px;background:radial-gradient(circle at 82% 28%,#8d22d6aa,transparent 35%),linear-gradient(135deg,#160725,#08040f 68%);box-shadow:0 0 24px #9b26ff55,inset 0 0 24px #7a20bb33}
+.hero:before,.hero:after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.hero:before{width:230px;height:230px;right:-45px;top:-50px;border:18px solid #8420c855;box-shadow:0 0 35px #9b28ff,inset 0 0 30px #a12cff}
+.hero:after{width:130px;height:130px;right:5px;top:0;background:radial-gradient(circle,#f4d5ff 0 3%,#b61dff 4% 10%,#170820 11% 35%,#c51dff 36% 39%,#170820 40%);opacity:.5;filter:blur(1px)}
+.brand{position:relative;z-index:1;font-size:clamp(38px,10vw,58px);font-weight:1000;font-style:italic;letter-spacing:2px;text-shadow:0 0 18px #bd55ff}
+.subbrand{position:relative;z-index:1;color:#d18aff;letter-spacing:6px;font-size:12px;font-weight:800}
+.tagline{position:relative;z-index:1;margin-top:18px;color:#e6c9ff;font-size:13px;line-height:1.6}
+.login,.status,.panel{background:var(--panel);border:1px solid #9d30e8;border-radius:20px;box-shadow:0 0 18px #9d30e833,inset 0 0 18px #7821a822}
+.login{margin-top:16px;padding:22px}
+h1,h2,p{margin-top:0}
+.login h2{text-align:center;letter-spacing:2px}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+input{width:100%;padding:15px;border-radius:12px;border:1px solid #7930a8;background:#0b0612;color:white;outline:none;margin:10px 0}
+.primary{width:100%;border:1px solid #d28bff;border-radius:13px;padding:14px;color:white;font-weight:900;background:linear-gradient(100deg,#6500c7,#a62bff);box-shadow:0 0 18px #a52aff66}
+#loginStatus{min-height:20px;text-align:center;color:#ffb5d7;font-size:13px;margin:10px 0 0}
+#app{display:none}
+.status{display:flex;align-items:center;gap:13px;padding:15px;margin-top:15px}
+.shield{font-size:29px;color:#c87cff;text-shadow:0 0 14px #b52aff}
+.status strong{display:block;font-size:15px}
+.online{margin-left:auto;white-space:nowrap;color:var(--green);font-weight:800;font-size:12px}
+.panel{margin-top:17px;padding:12px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tab{border:1px solid #68229b;background:#130a20;color:#c9a3e9;padding:13px 8px;border-radius:13px;font-weight:900}
+.tab.active{background:linear-gradient(100deg,#6900c8,#a52bff);color:#fff;box-shadow:0 0 16px #a52aff88}
+.sectionTitle{font-size:13px;letter-spacing:2px;color:#d99cff;margin:5px 4px 12px;font-weight:900}
+.patch{display:flex;align-items:center;gap:12px;min-height:72px;padding:10px;border:1px solid #7625aa;border-radius:15px;background:linear-gradient(100deg,#13091f,#0c0713);margin:9px 0;box-shadow:inset 0 0 12px #9d27ff16}
+.eye{width:54px;height:40px;flex:none;filter:drop-shadow(0 0 7px #e000ff)}
+.patchName{font-weight:850;font-size:14px;line-height:1.3;flex:1;overflow-wrap:anywhere}
+.patchMeta{font-size:10px;color:#bd8ee2;margin-top:4px}
+.switch{width:54px;height:31px;flex:none;border:1px solid #7930a8;border-radius:30px;background:#30213c;padding:3px;transition:.2s}
+.switch:after{content:"";display:block;width:23px;height:23px;border-radius:50%;background:#ddd;transition:.2s}
+.switch[aria-checked="true"]{background:#8514e8;box-shadow:0 0 13px #ad3cff}
+.switch[aria-checked="true"]:after{transform:translateX(22px);background:white;box-shadow:0 0 8px white}
+.hint{font-size:11px;color:#bba4cd;line-height:1.55;margin:12px 5px 4px}
+.action{margin-top:12px}
+.nav{position:fixed;z-index:5;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,680px);padding:10px 8px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);background:#10071beF;border:1px solid #9d31e8;border-bottom:0;border-radius:22px 22px 0 0;box-shadow:0 0 25px #a42aff55}
+.nav button{background:none;border:0;color:#c8a0e8;font-size:11px;font-weight:700;padding:4px}
+.nav b{display:block;font-size:21px;margin-bottom:3px;color:#c77cff}
+.nav button.active{color:white;text-shadow:0 0 10px #c75aff}
+.hidden{display:none!important}
+.error{color:#ff9fbd}
+@media(min-width:520px){.patchName{font-size:15px}.shell{padding-top:24px}.hero{min-height:250px}}
 </style>
 </head>
 <body>
-<main>
-<section class="panel" id="login">
-<h2>𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽</h2>
-<p>Vui lòng nhập KEY để truy cập Repository</p>
-<input id="key" placeholder="Nhập TBL - KEY">
-<button onclick="verifyKey()">XÁC THỰC KEY</button>
-<p id="status"></p>
+<main class="shell">
+<header class="hero">
+<div class="brand">SASUKE</div><div class="subbrand">PURPLE AURA</div>
+<div class="tagline">TỐI ƯU TRẢI NGHIỆM<br>NÂNG TẦM ĐẲNG CẤP</div>
+</header>
+
+<section class="login" id="login">
+<h2>SASUKE ACCESS</h2>
+<p class="muted" style="text-align:center">Nhập KEY để xác thực và truy cập bảng chức năng</p>
+<input id="keyInput" type="password" placeholder="Nhập KEY của bạn" autocomplete="off">
+<button class="primary" id="verifyBtn">XÁC THỰC KEY</button>
+<p id="loginStatus" role="status"></p>
 </section>
-<section id="repo">
-<h2>𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽</h2>
-<p>Official Repository</p>
-<div id="packages"></div>
+
+<section id="app">
+<div class="status"><span class="shield">◈</span><div><strong>KEY ĐÃ XÁC THỰC</strong><span class="muted">Chào mừng bạn đến với SASUKE</span></div><span class="online">● ONLINE</span></div>
+<section class="panel">
+<div class="tabs">
+<button class="tab active" data-category="AIM">✦ CHỨC NĂNG</button>
+<button class="tab" data-category="ANTIBAN">⬡ ANTIBAN</button>
+</div>
+<div class="sectionTitle" id="sectionTitle">CHỨC NĂNG AIM</div>
+<div id="patchList"></div>
+<p class="hint">Công tắc dùng để chọn/mở gói PATCH trong 3105. Việc bật công tắc trên website không tự áp dụng patch vào game. Bạn cần xác nhận và nhấn Apply trong ứng dụng 3105.</p>
+<div class="action"><button class="primary" id="openSelected" disabled>CHỌN MỘT PATCH ĐỂ MỞ BẰNG 3105</button></div>
+<p class="hint" id="actionStatus" role="status"></p>
+</section>
 </section>
 </main>
+
+<nav class="nav" aria-label="Điều hướng">
+<button class="active" data-nav="home"><b>⌂</b>Trang chủ</button>
+<button data-nav="patch"><b>◈</b>Kho PATCH</button>
+<button data-nav="device"><b>▣</b>Thiết bị</button>
+<button data-nav="settings"><b>⚙</b>Cài đặt</button>
+</nav>
+
 <script>
 const API = "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev";
 const REPO = "https://raw.githubusercontent.com/nguyenminhhieu30082013-eng/tinh-bat-luc-repo/main/repo.json";
+const OWNER = "nguyenminhhieu30082013-eng";
+const REPOSITORY = "tinh-bat-luc-repo";
+let packages = [];
+let category = "AIM";
+let selectedId = null;
+
+const eyeSVG = '<svg class="eye" viewBox="0 0 100 64" aria-hidden="true"><path d="M3 32Q50 -5 97 32Q50 69 3 32Z" fill="#16051f" stroke="#b84aff" stroke-width="4"/><path d="M10 32Q50 0 90 32Q50 64 10 32Z" fill="#d91b48" stroke="#ff6ab2" stroke-width="2"/><circle cx="50" cy="32" r="17" fill="#160313" stroke="#ff557f" stroke-width="2"/><circle cx="50" cy="32" r="5" fill="#050008"/><circle cx="50" cy="13" r="4" fill="#080008"/><circle cx="33" cy="42" r="4" fill="#080008"/><circle cx="67" cy="42" r="4" fill="#080008"/></svg>';
 
 async function verifyKey(){
- const key=document.getElementById("key").value.trim();
- const status=document.getElementById("status");
- if(!key){status.textContent="Vui lòng nhập KEY";return;}
- status.textContent="Đang xác thực...";
+ const key=document.getElementById("keyInput").value.trim();
+ const status=document.getElementById("loginStatus");
+ if(!key){status.textContent="Vui lòng nhập KEY.";return;}
+ const btn=document.getElementById("verifyBtn");btn.disabled=true;btn.textContent="ĐANG XÁC THỰC...";
+ status.textContent="Đang kết nối máy chủ...";
  try{
-  const response=await fetch(API+"/api/verify",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({key})
-  });
+  const response=await fetch(API+"/api/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key})});
   const data=await response.json();
-  if(!response.ok || !data.ok){
-   status.textContent=data.message||"KEY không hợp lệ hoặc đã hết hạn";
-   return;
-  }
-  document.getElementById("login").style.display="none";
-  document.getElementById("repo").style.display="block";
-  loadRepo();
- }catch(e){
-  status.textContent="Không thể kết nối máy chủ xác thực";
- }
+  if(!response.ok||!data.ok){status.textContent=data.message||"KEY không hợp lệ hoặc đã hết hạn.";return;}
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("app").style.display="block";
+  await loadRepo();
+ }catch(error){status.textContent="Không thể kết nối máy chủ xác thực. Hãy thử lại.";}
+ finally{btn.disabled=false;btn.textContent="XÁC THỰC KEY";}
 }
+document.getElementById("verifyBtn").addEventListener("click",verifyKey);
+document.getElementById("keyInput").addEventListener("keydown",e=>{if(e.key==="Enter")verifyKey();});
 
 async function loadRepo(){
- const box=document.getElementById("packages");
- box.innerHTML="<p>Đang tải danh sách...</p>";
+ const list=document.getElementById("patchList");
+ list.innerHTML='<p class="muted">Đang tải dữ liệu từ GitHub...</p>';
  try{
-  const response=await fetch(REPO);
-  if(!response.ok)throw new Error();
+  const response=await fetch(REPO,{cache:"no-store"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
   const data=await response.json();
-  box.innerHTML="";
-  data.packages.forEach(pkg=>{
-   const item=document.createElement("div");
-   item.className="item";
-   const name=document.createElement("h3");
-   name.textContent=pkg.name;
-   const link=document.createElement("a");
-   link.href="https://github.com/nguyenminhhieu30082013-eng/tinh-bat-luc-repo/blob/main/"+encodeURIComponent(pkg.file);
-   link.textContent="Xem gói";
-   link.target="_blank";
-   item.append(name,link);
-   box.appendChild(item);
-  });
- }catch(e){
-  box.innerHTML="<p>Không tải được danh sách repo.</p>";
- }
+  packages=Array.isArray(data.packages)?data.packages:[];
+  renderPackages();
+ }catch(error){list.innerHTML='<p class="error">Không tải được repo.json. Vui lòng thử tải lại.</p>';}
 }
+function renderPackages(){
+ const list=document.getElementById("patchList");
+ const items=packages.filter(p=>(p.category||"AIM").toUpperCase()===category);
+ document.getElementById("sectionTitle").textContent=category==="AIM"?"CHỨC NĂNG AIM":"KHO ANTIBAN";
+ list.innerHTML="";
+ if(!items.length){list.innerHTML='<p class="muted">Chưa có gói trong mục này.</p>';return;}
+ items.forEach(pkg=>{
+  const row=document.createElement("div");row.className="patch";
+  row.innerHTML=eyeSVG;
+  const info=document.createElement("div");info.className="patchName";
+  const name=document.createElement("div");name.textContent=pkg.name;
+  const meta=document.createElement("div");meta.className="patchMeta";meta.textContent="v"+(pkg.version||"1.0.0");
+  info.append(name,meta);
+  const toggle=document.createElement("button");toggle.className="switch";toggle.type="button";toggle.setAttribute("role","switch");toggle.setAttribute("aria-label","Chọn "+pkg.name);toggle.setAttribute("aria-checked",selectedId===pkg.identifier?"true":"false");
+  toggle.addEventListener("click",()=>{
+   selectedId=selectedId===pkg.identifier?null:pkg.identifier;
+   renderPackages();
+   const chosen=packages.find(p=>p.identifier===selectedId);
+   document.getElementById("openSelected").disabled=!chosen;
+   document.getElementById("openSelected").textContent=chosen?"MỞ "+chosen.name+" BẰNG 3105":"CHỌN MỘT PATCH ĐỂ MỞ BẰNG 3105";
+   document.getElementById("actionStatus").textContent="";
+  });
+  row.append(info,toggle);list.append(row);
+ });
+ const chosen=packages.find(p=>p.identifier===selectedId);
+ document.getElementById("openSelected").disabled=!chosen;
+ document.getElementById("openSelected").textContent=chosen?"MỞ "+chosen.name+" BẰNG 3105":"CHỌN MỘT PATCH ĐỂ MỞ BẰNG 3105";
+}
+document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{
+ category=btn.dataset.category;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b===btn));renderPackages();
+}));
+document.getElementById("openSelected").addEventListener("click",()=>{
+ const pkg=packages.find(p=>p.identifier===selectedId);if(!pkg)return;
+ if(!pkg.download){document.getElementById("actionStatus").textContent="Gói này chưa có đường dẫn tải trong repo.json.";return;}
+ const filePath=pkg.download.split("/").map(encodeURIComponent).join("/");
+ const httpsURL="https://raw.githubusercontent.com/"+OWNER+"/"+REPOSITORY+"/refs/heads/main/"+filePath;
+ const importURL="threeoneosfive://import?url="+encodeURIComponent(httpsURL);
+ document.getElementById("actionStatus").textContent="Đang mở 3105 để nhập "+pkg.name+". Nếu iPhone hỏi quyền mở ứng dụng, hãy chọn Mở.";
+ window.location.href=importURL;
+});
+document.querySelectorAll(".nav button").forEach(btn=>btn.addEventListener("click",()=>{
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b===btn));
+ const page=btn.dataset.nav;
+ if(page==="patch"){category="AIM";document.querySelectorAll(".tab").forEach((b,i)=>b.classList.toggle("active",i===0));renderPackages();document.getElementById("sectionTitle").textContent="KHO PATCH";}
+ else if(page!=="home"){document.getElementById("actionStatus").textContent=page==="device"?"Thông tin thiết bị sẽ được bổ sung ở bước tiếp theo.":"Cài đặt tài khoản sẽ được bổ sung ở bước tiếp theo.";}
+}));
 </script>
 </body>
 </html>
-
