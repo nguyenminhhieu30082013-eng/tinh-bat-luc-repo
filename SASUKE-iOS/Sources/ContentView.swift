@@ -418,6 +418,30 @@ private struct SASUKEHomeView: View {
         }
     }
 
+    private var statusCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "checkmark.shield.fill")
+                .font(.system(size: 23, weight: .semibold))
+                .foregroundStyle(Color.green)
+                .frame(width: 46, height: 46)
+                .background(Color.green.opacity(0.14), in: Circle())
+            VStack(alignment: .leading, spacing: 4) {
+                Text("TRẠNG THÁI XÁC THỰC")
+                    .font(.system(size: 10, weight: .heavy))
+                    .tracking(1.2)
+                    .foregroundStyle(Color.white.opacity(0.58))
+                Text("KEY ĐÃ ĐƯỢC XÁC THỰC")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.white)
+            }
+            Spacer(minLength: 0)
+            Circle().fill(Color.green).frame(width: 8, height: 8)
+                .shadow(color: .green.opacity(0.8), radius: 6)
+        }
+        .padding(16)
+        .panelStyle(purple: purple)
+    }
+
     private var homeContent: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 8) {
