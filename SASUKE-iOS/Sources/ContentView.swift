@@ -646,7 +646,7 @@ private struct KeyExpiryCountdown: View {
     }
 }
 
-private struct SASUKEHomeView: View {
+struct SASUKEHomeView: View {
     let keyExpiry: Date?
     let onLogout: () -> Void
     @State private var selectedTab: SASUKETab = .functions
