@@ -276,7 +276,7 @@ private struct KeyWebsiteView: UIViewRepresentable {
         }
     }
 
-    private static func parseExpiry(_ value: Any?) -> Date? {
+    static func parseExpiry(_ value: Any?) -> Date? {
         guard let value, !(value is NSNull) else { return nil }
         if let dictionary = value as? [String: Any] {
             let keys = ["expiresAt","expires_at","expiry","expires","expiration","expirationDate","expiration_date","validUntil","valid_until","endDate","end_date","expireAt","expire_at","expiresOn","expires_on"]
