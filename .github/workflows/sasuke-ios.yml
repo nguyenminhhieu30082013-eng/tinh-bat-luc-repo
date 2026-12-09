@@ -109,3 +109,4 @@ jobs:
             --latest
 
 # Rebuild requested: regenerate the AppIcon catalog from Sources/sasuke.PNG.
+# Rebuild after adding persisted SASUKE appearance switches.
