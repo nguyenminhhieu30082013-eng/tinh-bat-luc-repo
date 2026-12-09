@@ -758,6 +758,7 @@ private struct SASUKEHomeView: View {
         VStack(alignment: .leading, spacing: 13) {
             heroPanel
             functionSettings
+            packageCatalog
             repositoryFilesCard
         }
     }
@@ -826,6 +827,51 @@ private struct SASUKEHomeView: View {
                 }
         }
         .padding(13)
+        .panelStyle(purple: purple)
+    }
+
+    // Danh mục chỉ hiển thị thông tin gói trong repo; không tải, giải mã hoặc thực thi payload.
+    private var packageCatalog: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionTitle("DANH MỤC GÓI TRONG REPOSITORY")
+            packageInfoRow("AIM CỔ FFVN", detail: "Có tệp trong thư mục packages")
+            packageInfoRow("AIMBODY FFVN", detail: "Có tệp trong thư mục packages")
+            packageInfoRow("AIMHEAD FFVN", detail: "Có tệp trong thư mục packages")
+            packageInfoRow("CHẤP THẰNG GÀ QUÉT", detail: "Có tệp trong thư mục packages")
+            packageInfoRow("NHẸ TÂM FFVN", detail: "Có tệp trong thư mục packages")
+            packageInfoRow("AIMLOCK FFVN", detail: "Có tệp trong thư mục packages")
+            Text("Danh mục chỉ để tham khảo. Các gói AIM không được nạp hoặc kích hoạt trong ứng dụng.")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(.white.opacity(0.62))
+                .padding(.horizontal, 3)
+        }
+    }
+
+    private func packageInfoRow(_ title: String, detail: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "shippingbox.fill")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 42, height: 42)
+                .background(purple.opacity(0.28), in: RoundedRectangle(cornerRadius: 13))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.white)
+                Text(detail)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.white.opacity(0.62))
+            }
+            Spacer()
+            Text("THAM KHẢO")
+                .font(.system(size: 8, weight: .heavy))
+                .tracking(0.7)
+                .foregroundStyle(Color.pink)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .background(purple.opacity(0.20), in: Capsule())
+        }
+        .padding(12)
         .panelStyle(purple: purple)
     }
 
