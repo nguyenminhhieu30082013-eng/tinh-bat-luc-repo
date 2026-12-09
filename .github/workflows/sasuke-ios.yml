@@ -7,6 +7,9 @@ on:
       - "SASUKE-iOS/**"
       - ".github/workflows/sasuke-ios.yml"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-15
@@ -50,3 +53,15 @@ jobs:
           path: SASUKE-iOS/build/SASUKE-unsigned.ipa
           if-no-files-found: error
           retention-days: 7
+
+      - name: Publish direct IPA download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="sasuke-build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" \
+            "SASUKE-iOS/build/SASUKE-unsigned.ipa" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "SASUKE build ${GITHUB_RUN_NUMBER}" \
+            --notes "Direct IPA download. This build is unsigned and must be signed before installation." \
+            --latest
