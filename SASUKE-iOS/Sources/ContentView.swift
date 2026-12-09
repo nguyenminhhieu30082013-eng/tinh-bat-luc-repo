@@ -806,9 +806,71 @@ private struct SASUKEHomeView: View {
     private var homeContent: some View {
         VStack(alignment: .leading, spacing: 13) {
             heroPanel
+            if selectedGameSection == "FF VN" {
+                ffVNFunctionCards
+            } else {
+                fixBanPlaceholder
+            }
             functionSettings
             offlineLibraryCard
             repositoryFilesCard
+        }
+    }
+
+    // Các mục này chỉ là thẻ giao diện, không thực thi aim/payload hoặc can thiệp trò chơi.
+    private var ffVNFunctionCards: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            sectionTitle("CHỨC NĂNG FF VN")
+            featureDisplayCard(title: "AIM CỔ", subtitle: "Thẻ giao diện — chưa tích hợp chức năng.", icon: "scope")
+            featureDisplayCard(title: "AIMLOCK", subtitle: "Thẻ giao diện — chưa tích hợp chức năng.", icon: "viewfinder")
+            featureDisplayCard(title: "AIMHEAD", subtitle: "Thẻ giao diện — chưa tích hợp chức năng.", icon: "target")
+        }
+    }
+
+    private var fixBanPlaceholder: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            sectionTitle("FIX BAN")
+            Text("Khu vực FIX BAN — chưa có nội dung.")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.white.opacity(0.72))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(purple.opacity(0.3), lineWidth: 1)
+                }
+        }
+    }
+
+    private func featureDisplayCard(title: String, subtitle: String, icon: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundStyle(Color.purple.opacity(0.95))
+                .frame(width: 42, height: 42)
+                .background(Color.purple.opacity(0.18), in: RoundedRectangle(cornerRadius: 12))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.system(size: 14, weight: .heavy))
+                    .foregroundStyle(.white)
+                Text(subtitle)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.62))
+            }
+            Spacer(minLength: 4)
+            Text("UI")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(.white.opacity(0.65))
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(Color.white.opacity(0.09), in: Capsule())
+        }
+        .padding(13)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(purple.opacity(0.3), lineWidth: 1)
         }
     }
 
