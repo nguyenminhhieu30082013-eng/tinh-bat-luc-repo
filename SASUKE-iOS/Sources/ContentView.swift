@@ -354,6 +354,69 @@ private struct PurpleWisps: View {
     }
 }
 
+private struct MysticMist: View {
+    @State private var drift = false
+    @State private var breathe = false
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                ForEach(0..<7, id: \.self) { index in
+                    Ellipse()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(0.015),
+                                    Color(red: 0.72, green: 0.56, blue: 1).opacity(0.13),
+                                    Color(red: 0.42, green: 0.20, blue: 0.78).opacity(0.08),
+                                    .clear
+                                ],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(
+                            width: geo.size.width * (0.72 + CGFloat(index % 3) * 0.20),
+                            height: 54 + CGFloat(index % 3) * 32
+                        )
+                        .blur(radius: 24 + CGFloat(index % 3) * 10)
+                        .rotationEffect(.degrees(index.isMultiple(of: 2) ? -9 : 8))
+                        .offset(
+                            x: (drift ? 1 : -1) * (34 + CGFloat(index * 13)),
+                            y: geo.size.height * (0.16 + CGFloat(index) * 0.105)
+                        )
+                        .opacity(breathe ? 0.95 : 0.52)
+                }
+
+                ForEach(0..<4, id: \.self) { index in
+                    Ellipse()
+                        .fill(Color(red: 0.78, green: 0.68, blue: 1).opacity(0.075))
+                        .frame(width: geo.size.width * 0.82, height: 34)
+                        .blur(radius: 29)
+                        .offset(
+                            x: drift ? geo.size.width * 0.20 : -geo.size.width * 0.20,
+                            y: geo.size.height * (0.28 + CGFloat(index) * 0.19)
+                        )
+                        .opacity(breathe ? 0.8 : 0.35)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+            .allowsHitTesting(false)
+            .onAppear {
+                withAnimation(.easeInOut(duration: 13).repeatForever(autoreverses: true)) {
+                    drift = true
+                }
+                withAnimation(.easeInOut(duration: 5.5).repeatForever(autoreverses: true)) {
+                    breathe = true
+                }
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+}
+
 private struct SharinganTomoe: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
@@ -537,7 +600,7 @@ private struct SASUKEHomeView: View {
             LinearGradient(colors: [.black.opacity(0.40), Color(red: 0.07, green: 0.01, blue: 0.15).opacity(0.66), .black.opacity(0.88)],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
-            PurpleWisps().ignoresSafeArea()
+            PurpleWisps().ignoresSafeArea()\n            MysticMist().ignoresSafeArea()
 
             Circle()
                 .fill(purple.opacity(glow ? 0.22 : 0.08))
