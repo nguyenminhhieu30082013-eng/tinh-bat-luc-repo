@@ -62,6 +62,10 @@ private enum SASUKEFeaturePatchManager {
         try save(config)
     }
 
+    static func isEnabled(_ feature: String) -> Bool {
+        (try? load()[feature]) ?? false
+    }
+
     private static func load() throws -> [String: Bool] {
         guard FileManager.default.fileExists(atPath: configURL.path) else { return [:] }
         return try JSONDecoder().decode([String: Bool].self, from: Data(contentsOf: configURL))
