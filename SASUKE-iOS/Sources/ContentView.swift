@@ -654,6 +654,7 @@ private struct SASUKEHomeView: View {
     @AppStorage("sasuke.sharingan.enabled") private var sharinganEnabled = true
     @State private var glow = false
     @State private var showingRepositoryFiles = false
+    @State private var showingOfflineLibrary = false
     private let purple = Color(red: 0.66, green: 0.33, blue: 0.97)
 
     var body: some View {
@@ -711,6 +712,10 @@ private struct SASUKEHomeView: View {
             RepositoryFilesView()
                 .preferredColorScheme(.dark)
         }
+        .sheet(isPresented: $showingOfflineLibrary) {
+            SASUKEOfflineLibraryView()
+                .preferredColorScheme(.dark)
+        }
      }
 
     private var header: some View {
@@ -758,7 +763,7 @@ private struct SASUKEHomeView: View {
         VStack(alignment: .leading, spacing: 13) {
             heroPanel
             functionSettings
-            packageCatalog
+            offlineLibraryCard
             repositoryFilesCard
         }
     }
@@ -830,49 +835,34 @@ private struct SASUKEHomeView: View {
         .panelStyle(purple: purple)
     }
 
-    // Danh mục chỉ hiển thị thông tin gói trong repo; không tải, giải mã hoặc thực thi payload.
-    private var packageCatalog: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("DANH MỤC GÓI TRONG REPOSITORY")
-            packageInfoRow("AIM CỔ FFVN", detail: "Có tệp trong thư mục packages")
-            packageInfoRow("AIMBODY FFVN", detail: "Có tệp trong thư mục packages")
-            packageInfoRow("AIMHEAD FFVN", detail: "Có tệp trong thư mục packages")
-            packageInfoRow("CHẤP THẰNG GÀ QUÉT", detail: "Có tệp trong thư mục packages")
-            packageInfoRow("NHẸ TÂM FFVN", detail: "Có tệp trong thư mục packages")
-            packageInfoRow("AIMLOCK FFVN", detail: "Có tệp trong thư mục packages")
-            Text("Danh mục chỉ để tham khảo. Các gói AIM không được nạp hoặc kích hoạt trong ứng dụng.")
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(.white.opacity(0.62))
-                .padding(.horizontal, 3)
-        }
-    }
-
-    private func packageInfoRow(_ title: String, detail: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "shippingbox.fill")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 42, height: 42)
-                .background(purple.opacity(0.28), in: RoundedRectangle(cornerRadius: 13))
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.system(size: 13, weight: .bold))
+    private var offlineLibraryCard: some View {
+        Button {
+            showingOfflineLibrary = true
+        } label: {
+            HStack(spacing: 13) {
+                Image(systemName: "books.vertical.fill")
+                    .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(.white)
-                Text(detail)
-                    .font(.system(size: 10))
-                    .foregroundStyle(.white.opacity(0.62))
+                    .frame(width: 48, height: 48)
+                    .background(purple.opacity(0.28), in: RoundedRectangle(cornerRadius: 14))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("THƯ VIỆN NGOẠI TUYẾN SASUKE")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.white)
+                    Text("Hướng dẫn sử dụng, cấu hình và xử lý sự cố có sẵn trong app.")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.white.opacity(0.62))
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Color.pink)
             }
-            Spacer()
-            Text("THAM KHẢO")
-                .font(.system(size: 8, weight: .heavy))
-                .tracking(0.7)
-                .foregroundStyle(Color.pink)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
-                .background(purple.opacity(0.20), in: Capsule())
+            .padding(14)
+            .panelStyle(purple: purple)
         }
-        .padding(12)
-        .panelStyle(purple: purple)
+        .buttonStyle(.plain)
     }
 
     private var repositoryFilesCard: some View {
@@ -1112,6 +1102,90 @@ private struct SASUKEHomeView: View {
             Spacer(minLength: 0)
         }
         .padding(16).panelStyle(purple: purple)
+    }
+}
+
+private struct SASUKEOfflineLibraryView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var expandedItem: String? = "basics"
+    private let purple = Color(red: 0.66, green: 0.33, blue: 0.97)
+
+    private let entries: [(id: String, title: String, subtitle: String, icon: String, body: String)] = [
+        ("basics", "Hướng dẫn giao diện", "Các khu vực chính của SASUKE", "square.grid.2x2.fill",
+         "Trang Chức năng chứa các tùy chỉnh giao diện. Công tắc Làn sương tím điều khiển hiệu ứng nền; công tắc Sharingan điều khiển biểu tượng mắt. Trạng thái tùy chỉnh được lưu trên thiết bị."),
+        ("settings", "Quản lý cấu hình", "Áp dụng và khôi phục tùy chỉnh", "slider.horizontal.3",
+         "Khi bật một tùy chỉnh, SASUKE lưu trạng thái trong vùng dữ liệu riêng của ứng dụng. Khi tắt, ứng dụng khôi phục cấu hình trước đó. Các thiết lập này chỉ tác động đến giao diện và dữ liệu của SASUKE."),
+        ("support", "Khắc phục sự cố", "Các bước kiểm tra cơ bản", "wrench.and.screwdriver.fill",
+         "Nếu giao diện chưa cập nhật, hãy tắt rồi bật lại công tắc tương ứng và khởi động lại ứng dụng. Nếu xác thực KEY không tải được, kiểm tra kết nối mạng rồi thử lại. Không xóa dữ liệu ứng dụng nếu bạn chưa sao lưu thông tin cần thiết.")
+    ]
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Color.black.ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 13) {
+                        Text("NỘI DUNG ĐƯỢC LƯU SẴN TRONG ỨNG DỤNG")
+                            .font(.system(size: 10, weight: .heavy))
+                            .tracking(1.2)
+                            .foregroundStyle(purple)
+                            .padding(.bottom, 4)
+                        ForEach(entries, id: \.id) { entry in
+                            VStack(alignment: .leading, spacing: 10) {
+                                Button {
+                                    withAnimation(.easeInOut(duration: 0.2)) {
+                                        expandedItem = expandedItem == entry.id ? nil : entry.id
+                                    }
+                                } label: {
+                                    HStack(spacing: 12) {
+                                        Image(systemName: entry.icon)
+                                            .foregroundStyle(.white)
+                                            .frame(width: 40, height: 40)
+                                            .background(purple.opacity(0.28), in: RoundedRectangle(cornerRadius: 12))
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text(entry.title)
+                                                .font(.system(size: 14, weight: .bold))
+                                                .foregroundStyle(.white)
+                                            Text(entry.subtitle)
+                                                .font(.system(size: 11))
+                                                .foregroundStyle(.white.opacity(0.62))
+                                        }
+                                        Spacer()
+                                        Image(systemName: expandedItem == entry.id ? "chevron.up" : "chevron.down")
+                                            .foregroundStyle(purple)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                if expandedItem == entry.id {
+                                    Text(entry.body)
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(.white.opacity(0.78))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .padding(.leading, 52)
+                                }
+                            }
+                            .padding(14)
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
+                            .overlay(RoundedRectangle(cornerRadius: 18).stroke(purple.opacity(0.38), lineWidth: 1))
+                        }
+                        Text("Thư viện này hoạt động ngoại tuyến và chỉ chứa hướng dẫn cho các chức năng hợp lệ của SASUKE.")
+                            .font(.system(size: 10))
+                            .foregroundStyle(.white.opacity(0.55))
+                            .padding(.top, 4)
+                    }
+                    .padding(18)
+                }
+            }
+            .navigationTitle("Thư viện SASUKE")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Đóng") { dismiss() }
+                        .foregroundStyle(purple)
+                }
+            }
+        }
+        .tint(purple)
     }
 }
 
