@@ -466,18 +466,48 @@ private struct SasukeLogo: View {
 private struct KeyExpiryLabel: View {
     let expiry: Date?
     var body: some View {
+        KeyExpiryCountdown(expiry: expiry, showDate: true)
+            .font(.system(size: 11, weight: .bold, design: .rounded))
+            .foregroundStyle(.white)
+            .multilineTextAlignment(.center)
+            .lineLimit(3)
+            .minimumScaleFactor(0.7)
+    }
+}
+
+private struct KeyExpiryCountdown: View {
+    let expiry: Date?
+    var showDate: Bool = false
+
+    var body: some View {
         Group {
             if let expiry {
-                Text(expiry, format: .dateTime.day().month().year().hour().minute())
+                TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                    let remaining = max(0, Int(expiry.timeIntervalSince(timeline.date)))
+                    if remaining == 0 {
+                        Text("KEY ĐÃ HẾT HẠN")
+                            .foregroundStyle(Color.red)
+                    } else {
+                        let days = remaining / 86_400
+                        let hours = (remaining % 86_400) / 3_600
+                        let minutes = (remaining % 3_600) / 60
+                        let seconds = remaining % 60
+                        VStack(spacing: 3) {
+                            Text("Còn \\(days) ngày")
+                            Text(String(format: "%02d:%02d:%02d", hours, minutes, seconds))
+                                .monospacedDigit()
+                            if showDate {
+                                Text(expiry, format: .dateTime.day().month().year())
+                                    .font(.system(size: 9, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.68))
+                            }
+                        }
+                    }
+                }
             } else {
-                Text("Chưa có dữ liệu")
+                Text("Chưa nhận được ngày hết hạn")
             }
         }
-        .font(.system(size: 12, weight: .bold, design: .rounded))
-        .foregroundStyle(.white)
-        .multilineTextAlignment(.center)
-        .lineLimit(2)
-        .minimumScaleFactor(0.75)
     }
 }
 
@@ -605,19 +635,11 @@ private struct SASUKEHomeView: View {
                             .font(.system(size: 8, weight: .heavy))
                             .tracking(0.8)
                             .foregroundStyle(.white.opacity(0.55))
-                        if let keyExpiry {
-                            Text(keyExpiry, format: .dateTime.day().month().year().hour().minute())
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .foregroundStyle(Color(red: 0.88, green: 0.79, blue: 1))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                        } else {
-                            Text("Chưa nhận được ngày hết hạn")
-                                .font(.system(size: 9, weight: .medium))
-                                .foregroundStyle(.white.opacity(0.56))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                        }
+                        KeyExpiryCountdown(expiry: keyExpiry)
+                            .font(.system(size: 11, weight: .bold, design: .rounded))
+                            .foregroundStyle(Color(red: 0.88, green: 0.79, blue: 1))
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.7)
                     }
                 }
             }
