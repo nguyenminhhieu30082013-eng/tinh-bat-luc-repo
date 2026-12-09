@@ -556,7 +556,7 @@ private struct KeyExpiryCountdown: View {
                         let minutes = (remaining % 3_600) / 60
                         let seconds = remaining % 60
                         VStack(spacing: 3) {
-                            Text("Còn \\(days) ngày")
+                            Text("Còn \(days) ngày")
                             Text(String(format: "%02d:%02d:%02d", hours, minutes, seconds))
                                 .monospacedDigit()
                             if showDate {
@@ -652,7 +652,7 @@ private struct SASUKEHomeView: View {
             Rectangle().fill(purple.opacity(0.45)).frame(width: 1, height: 82)
 
             VStack(spacing: 7) {
-                Text("✦ KEY HẾT HẠN")
+                Text("✦ THỜI HẠN KEY")
                     .font(.system(size: 11, weight: .heavy)).tracking(1.5)
                     .foregroundStyle(purple)
                 KeyExpiryLabel(expiry: keyExpiry)
