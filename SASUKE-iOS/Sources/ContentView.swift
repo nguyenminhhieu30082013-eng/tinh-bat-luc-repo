@@ -653,6 +653,9 @@ private struct SASUKEHomeView: View {
     @State private var selectedGameSection = "FF VN"
     @AppStorage("sasuke.mist.enabled") private var mistEnabled = true
     @AppStorage("sasuke.sharingan.enabled") private var sharinganEnabled = true
+    @AppStorage("sasuke.ffvn.aimco.ui") private var aimCoUIEnabled = false
+    @AppStorage("sasuke.ffvn.aimlock.ui") private var aimLockUIEnabled = false
+    @AppStorage("sasuke.ffvn.aimhead.ui") private var aimHeadUIEnabled = false
     @State private var glow = false
     @State private var showingRepositoryFiles = false
     @State private var showingOfflineLibrary = false
@@ -821,9 +824,27 @@ private struct SASUKEHomeView: View {
     private var ffVNFunctionCards: some View {
         VStack(alignment: .leading, spacing: 11) {
             sectionTitle("CHỨC NĂNG FF VN")
-            featureDisplayCard(title: "AIM CỔ", subtitle: "Thẻ giao diện — chưa tích hợp chức năng.", icon: "scope")
-            featureDisplayCard(title: "AIMLOCK", subtitle: "Thẻ giao diện — chưa tích hợp chức năng.", icon: "viewfinder")
-            featureDisplayCard(title: "AIMHEAD", subtitle: "Thẻ giao diện — chưa tích hợp chức năng.", icon: "target")
+            functionSwitchRow(
+                title: "AIM CỔ",
+                subtitle: "Công tắc chỉ lưu cấu hình trong SASUKE.",
+                icon: "scope",
+                featureKey: "aim-co-ui",
+                isOn: $aimCoUIEnabled
+            )
+            functionSwitchRow(
+                title: "AIMLOCK",
+                subtitle: "Công tắc chỉ lưu cấu hình trong SASUKE.",
+                icon: "viewfinder",
+                featureKey: "aimlock-ui",
+                isOn: $aimLockUIEnabled
+            )
+            functionSwitchRow(
+                title: "AIMHEAD",
+                subtitle: "Công tắc chỉ lưu cấu hình trong SASUKE.",
+                icon: "target",
+                featureKey: "aimhead-ui",
+                isOn: $aimHeadUIEnabled
+            )
         }
     }
 
@@ -840,37 +861,6 @@ private struct SASUKEHomeView: View {
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .stroke(purple.opacity(0.3), lineWidth: 1)
                 }
-        }
-    }
-
-    private func featureDisplayCard(title: String, subtitle: String, icon: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 19, weight: .semibold))
-                .foregroundStyle(Color.purple.opacity(0.95))
-                .frame(width: 42, height: 42)
-                .background(Color.purple.opacity(0.18), in: RoundedRectangle(cornerRadius: 12))
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.system(size: 14, weight: .heavy))
-                    .foregroundStyle(.white)
-                Text(subtitle)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.62))
-            }
-            Spacer(minLength: 4)
-            Text("UI")
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(.white.opacity(0.65))
-                .padding(.horizontal, 9)
-                .padding(.vertical, 5)
-                .background(Color.white.opacity(0.09), in: Capsule())
-        }
-        .padding(13)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(purple.opacity(0.3), lineWidth: 1)
         }
     }
 
