@@ -672,79 +672,9 @@ private struct SASUKEHomeView: View {
         }
     }
 
-    private var statusCard: some View {
-        HStack(spacing: 13) {
-            ZStack {
-                Circle().fill(Color.green.opacity(0.12)).frame(width: 48, height: 48)
-                Circle().stroke(Color.green.opacity(0.28), lineWidth: 1).frame(width: 48, height: 48)
-                Image(systemName: "checkmark.shield.fill")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(Color(red: 0.43, green: 1, blue: 0.69))
-                    .shadow(color: .green.opacity(0.55), radius: 7)
-            }
-            VStack(alignment: .leading, spacing: 5) {
-                Text("BẢO MẬT & XÁC THỰC")
-                    .font(.system(size: 9, weight: .heavy)).tracking(1.4)
-                    .foregroundStyle(.white.opacity(0.55))
-                Text("KEY đã được xác thực")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.white)
-                HStack(spacing: 7) {
-                    Image(systemName: "calendar.badge.clock")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color(red: 0.85, green: 0.72, blue: 1))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("THỜI HẠN KEY")
-                            .font(.system(size: 8, weight: .heavy))
-                            .tracking(0.8)
-                            .foregroundStyle(.white.opacity(0.55))
-                        KeyExpiryCountdown(expiry: keyExpiry)
-                            .font(.system(size: 11, weight: .bold, design: .rounded))
-                            .foregroundStyle(Color(red: 0.88, green: 0.79, blue: 1))
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.7)
-                    }
-                }
-            }
-            Spacer(minLength: 3)
-            VStack(spacing: 5) {
-                Circle().fill(Color.green).frame(width: 7, height: 7)
-                    .shadow(color: .green, radius: 6)
-                Text("ACTIVE")
-                    .font(.system(size: 8, weight: .heavy)).tracking(0.8)
-                    .foregroundStyle(Color.green)
-            }
-        }
-        .padding(.horizontal, 15)
-        .padding(.vertical, 14)
-        .panelStyle(purple: purple)
-    }
-
     private var homeContent: some View {
         VStack(alignment: .leading, spacing: 17) {
             heroPanel
-            statusCard
-            HStack(spacing: 11) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Color(red: 0.86, green: 0.70, blue: 1))
-                    .frame(width: 42, height: 42)
-                    .background(purple.opacity(0.22), in: RoundedRectangle(cornerRadius: 14))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("TRUNG TÂM CHỨC NĂNG")
-                        .font(.system(size: 10, weight: .heavy)).tracking(1.5)
-                        .foregroundStyle(Color(red: 0.84, green: 0.70, blue: 1))
-                    Text("Không gian điều khiển SASUKE")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.45))
-            }
-            .padding(14)
-            .panelStyle(purple: purple)
         }
     }
 
