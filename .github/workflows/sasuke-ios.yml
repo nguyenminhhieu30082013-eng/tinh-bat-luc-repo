@@ -21,14 +21,32 @@ jobs:
         working-directory: SASUKE-iOS
         run: xcodegen generate
 
-      - name: Build for iOS Simulator
+      - name: Archive for iOS device (unsigned)
         working-directory: SASUKE-iOS
         run: |
           xcodebuild \
             -project SASUKE.xcodeproj \
             -scheme SASUKE \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build/DerivedData \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/SASUKE.xcarchive \
             CODE_SIGNING_ALLOWED=NO \
-            build
+            archive
+
+      - name: Package unsigned IPA
+        working-directory: SASUKE-iOS
+        run: |
+          APP_PATH="build/SASUKE.xcarchive/Products/Applications/SASUKE.app"
+          test -d "$APP_PATH"
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          cd build/ipa
+          /usr/bin/zip -r ../SASUKE-unsigned.ipa Payload
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SASUKE-unsigned-IPA
+          path: SASUKE-iOS/build/SASUKE-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
