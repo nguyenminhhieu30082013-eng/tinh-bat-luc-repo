@@ -650,6 +650,7 @@ private struct SASUKEHomeView: View {
     let keyExpiry: Date?
     let onLogout: () -> Void
     @State private var selectedTab: SASUKETab = .functions
+    @State private var selectedGameSection = "FF VN"
     @AppStorage("sasuke.mist.enabled") private var mistEnabled = true
     @AppStorage("sasuke.sharingan.enabled") private var sharinganEnabled = true
     @State private var glow = false
@@ -693,6 +694,7 @@ private struct SASUKEHomeView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 22) {
                         header
+                        gameSectionTabs
                         switch selectedTab {
                         case .functions: homeContent
                         case .settings: settingsContent
@@ -718,6 +720,47 @@ private struct SASUKEHomeView: View {
                 .preferredColorScheme(.dark)
         }
      }
+
+    private var gameSectionTabs: some View {
+        HStack(spacing: 9) {
+            gameSectionTab(title: "FF VN")
+            gameSectionTab(title: "FIX BAN")
+        }
+        .padding(7)
+        .frame(maxWidth: .infinity)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(purple.opacity(0.35), lineWidth: 1)
+        }
+    }
+
+    private func gameSectionTab(title: String) -> some View {
+        let isSelected = selectedGameSection == title
+        return Button {
+            withAnimation(.easeInOut(duration: 0.18)) {
+                selectedGameSection = title
+            }
+        } label: {
+            Text(title)
+                .font(.system(size: 12, weight: .heavy))
+                .tracking(1.1)
+                .foregroundStyle(isSelected ? .white : .white.opacity(0.62))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 11)
+                .background {
+                    if isSelected {
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .fill(LinearGradient(colors: [purple.opacity(0.95), Color.purple.opacity(0.58)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    }
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .stroke(isSelected ? .white.opacity(0.22) : .white.opacity(0.08), lineWidth: 1)
+                }
+        }
+        .buttonStyle(.plain)
+    }
 
     private var header: some View {
         HStack(spacing: 12) {
