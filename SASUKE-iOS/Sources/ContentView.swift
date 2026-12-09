@@ -509,20 +509,28 @@ private struct SASUKEHomeView: View {
                 Text("KEY đã được xác thực")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(.white)
-                HStack(spacing: 4) {
-                    Text("KEY hết hạn:")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.56))
-                    if let keyExpiry {
-                        Text(keyExpiry, format: .dateTime.day().month().year().hour().minute())
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
-                            .foregroundStyle(Color(red: 0.85, green: 0.72, blue: 1))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                    } else {
-                        Text("Chưa có dữ liệu")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.56))
+                HStack(spacing: 7) {
+                    Image(systemName: "calendar.badge.clock")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color(red: 0.85, green: 0.72, blue: 1))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("THỜI HẠN KEY")
+                            .font(.system(size: 8, weight: .heavy))
+                            .tracking(0.8)
+                            .foregroundStyle(.white.opacity(0.55))
+                        if let keyExpiry {
+                            Text(keyExpiry, format: .dateTime.day().month().year().hour().minute())
+                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .foregroundStyle(Color(red: 0.88, green: 0.79, blue: 1))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        } else {
+                            Text("Chưa nhận được ngày hết hạn")
+                                .font(.system(size: 9, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.56))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
                     }
                 }
             }
