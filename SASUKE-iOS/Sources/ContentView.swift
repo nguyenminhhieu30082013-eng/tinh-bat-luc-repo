@@ -655,6 +655,7 @@ private struct SASUKEHomeView: View {
     @State private var glow = false
     @State private var showingRepositoryFiles = false
     @State private var showingOfflineLibrary = false
+    @State private var featureOperationStatus = "Các công tắc chỉ quản lý cấu hình giao diện trong SASUKE."
     private let purple = Color(red: 0.66, green: 0.33, blue: 0.97)
 
     var body: some View {
