@@ -829,6 +829,7 @@ private struct SASUKEHomeView: View {
                 subtitle: "Công tắc chỉ lưu cấu hình trong SASUKE.",
                 icon: "scope",
                 featureKey: "aim-co-ui",
+                usesSharingan: true,
                 isOn: $aimCoUIEnabled
             )
             functionSwitchRow(
@@ -836,6 +837,7 @@ private struct SASUKEHomeView: View {
                 subtitle: "Công tắc chỉ lưu cấu hình trong SASUKE.",
                 icon: "viewfinder",
                 featureKey: "aimlock-ui",
+                usesSharingan: true,
                 isOn: $aimLockUIEnabled
             )
             functionSwitchRow(
@@ -843,6 +845,7 @@ private struct SASUKEHomeView: View {
                 subtitle: "Công tắc chỉ lưu cấu hình trong SASUKE.",
                 icon: "target",
                 featureKey: "aimhead-ui",
+                usesSharingan: true,
                 isOn: $aimHeadUIEnabled
             )
         }
@@ -922,14 +925,22 @@ private struct SASUKEHomeView: View {
         subtitle: String,
         icon: String,
         featureKey: String,
-        isOn: Binding<Bool>
+        isOn: Binding<Bool>,
+        usesSharingan: Bool = false
     ) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 19, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 42, height: 42)
-                .background(purple.opacity(0.28), in: RoundedRectangle(cornerRadius: 13))
+            Group {
+                if usesSharingan {
+                    SharinganEyeView(size: 32, isVisible: true)
+                } else {
+                    Image(systemName: icon)
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 42, height: 42)
+                        .background(purple.opacity(0.28), in: RoundedRectangle(cornerRadius: 13))
+                }
+            }
+            .frame(width: 42, height: 42)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
                 Text(subtitle).font(.system(size: 10)).foregroundStyle(.white.opacity(0.62))
