@@ -110,17 +110,13 @@ private struct KeyWebsiteView: UIViewRepresentable {
 }
 
 private enum SASUKETab: String, CaseIterable {
-    case home = "Trang chủ"
-    case account = "Tài khoản"
+    case home = "Chức năng"
     case settings = "Cài đặt"
-    case help = "Trợ giúp"
 
     var icon: String {
         switch self {
-        case .home: return "house.fill"
-        case .account: return "person.crop.circle.fill"
+        case .home: return "eye.fill"
         case .settings: return "gearshape.fill"
-        case .help: return "questionmark.circle.fill"
         }
     }
 }
@@ -194,8 +190,6 @@ private struct SASUKEHomeView: View {
     let onLogout: () -> Void
     @State private var selectedTab: SASUKETab = .home
     @State private var glow = false
-    @State private var notificationsEnabled = true
-    @State private var hapticsEnabled = true
 
     private let purple = Color(red: 0.62, green: 0.34, blue: 0.98)
 
@@ -228,29 +222,33 @@ private struct SASUKEHomeView: View {
                     VStack(alignment: .leading, spacing: 28) {
                         header
 
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("CHÀO MỪNG TRỞ LẠI")
-                                .font(.system(size: 13, weight: .heavy))
-                                .tracking(4)
-                                .foregroundStyle(purple)
+                        if selectedTab == .home {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text("CHÀO MỪNG TRỞ LẠI")
+                                    .font(.system(size: 13, weight: .heavy))
+                                    .tracking(4)
+                                    .foregroundStyle(purple)
 
-                            Text("Sẵn sàng khám phá?")
-                                .font(.system(size: 30, weight: .heavy))
-                                .foregroundStyle(.white)
+                                Text("Sẵn sàng khám phá?")
+                                    .font(.system(size: 30, weight: .heavy))
+                                    .foregroundStyle(.white)
 
-                            Text("Quản lý và tùy chỉnh trải nghiệm ứng dụng SASUKE.")
-                                .font(.system(size: 16))
-                                .foregroundStyle(.white.opacity(0.70))
+                                Text("Quản lý và tùy chỉnh trải nghiệm ứng dụng SASUKE.")
+                                    .font(.system(size: 16))
+                                    .foregroundStyle(.white.opacity(0.70))
+                            }
+
+                            statusCard
+
+                            Text("S A S U K E   •   I O S")
+                                .font(.system(size: 12, weight: .bold))
+                                .tracking(5)
+                                .foregroundStyle(.white.opacity(0.5))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 18)
+                        } else {
+                            settingsContent
                         }
-
-                        statusCard
-
-                        Text("S A S U K E   •   I O S")
-                            .font(.system(size: 12, weight: .bold))
-                            .tracking(5)
-                            .foregroundStyle(.white.opacity(0.5))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 18)
                     }
                     .padding(.horizontal, 22)
                     .padding(.top, 18)
@@ -387,31 +385,67 @@ private struct SASUKEHomeView: View {
 
     private var settingsContent: some View {
         VStack(alignment: .leading, spacing: 16) {
-            sectionLabel("CÀI ĐẶT ỨNG DỤNG")
-            Toggle(isOn: $notificationsEnabled) {
-                settingLabel("Thông báo", detail: "Cho phép hiển thị thông báo trong ứng dụng")
-            }
-            .tint(purple)
-            .padding(16)
-            .panelStyle()
+            sectionLabel("CÀI ĐẶT")
 
-            Toggle(isOn: $hapticsEnabled) {
-                settingLabel("Phản hồi rung", detail: "Rung nhẹ khi thao tác")
-            }
-            .tint(purple)
-            .padding(16)
-            .panelStyle()
-
-            HStack {
-                Text("Giao diện")
-                    .foregroundStyle(.white)
-                Spacer()
-                Text("Tím đen")
+            HStack(spacing: 14) {
+                Image(systemName: "shield.lefthalf.filled")
+                    .font(.title2)
                     .foregroundStyle(purple)
-                    .font(.subheadline.weight(.semibold))
+                    .frame(width: 46, height: 46)
+                    .background(purple.opacity(0.18), in: RoundedRectangle(cornerRadius: 14))
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("ADMIN")
+                        .font(.system(size: 15, weight: .heavy))
+                        .tracking(2)
+                        .foregroundStyle(.white)
+                    Text("Quản trị viên SASUKE")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.58))
+                }
+                Spacer()
             }
-            .padding(16)
+            .padding(17)
             .panelStyle()
+
+            VStack(alignment: .leading, spacing: 10) {
+                Label("THỜI GIAN KEY", systemImage: "key.fill")
+                    .font(.system(size: 12, weight: .heavy))
+                    .tracking(1.5)
+                    .foregroundStyle(purple)
+                Text("-- : -- : --")
+                    .font(.system(size: 25, weight: .bold).monospacedDigit())
+                    .foregroundStyle(.white)
+                Text("Thời gian KEY sẽ hiển thị khi ứng dụng nhận được dữ liệu hạn dùng từ máy chủ xác thực.")
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.55))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(18)
+            .panelStyle()
+
+            Link(destination: URL(string: "https://zalo.me/84362627341")!) {
+                HStack(spacing: 14) {
+                    Image(systemName: "message.fill")
+                        .font(.title2)
+                        .foregroundStyle(.white)
+                        .frame(width: 46, height: 46)
+                        .background(Color.blue.opacity(0.65), in: RoundedRectangle(cornerRadius: 14))
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Zalo Mờ TịnhVN")
+                            .font(.system(size: 15, weight: .heavy))
+                            .foregroundStyle(.white)
+                        Text("zalo.me/84362627341")
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.62))
+                    }
+                    Spacer()
+                    Image(systemName: "arrow.up.right")
+                        .foregroundStyle(purple)
+                }
+                .padding(17)
+                .panelStyle()
+            }
         }
     }
 
