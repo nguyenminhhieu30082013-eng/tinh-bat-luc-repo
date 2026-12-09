@@ -209,6 +209,50 @@ private struct SmokeEffect: View {
     }
 }
 
+
+private struct SasukeLogo: View {
+    @State private var animate = false
+
+    var body: some View {
+        Text("SASUKE")
+            .font(.custom("Georgia-BoldItalic", size: 38))
+            .foregroundColor(.white)
+            .shadow(color: .purple, radius: 12)
+            .overlay {
+                GeometryReader { geo in
+                    Rectangle()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    .clear,
+                                    .white.opacity(0.9),
+                                    .purple.opacity(0.8),
+                                    .clear
+                                ],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(width: 65)
+                        .offset(x: animate ? geo.size.width + 65 : -65)
+                        .mask {
+                            Text("SASUKE")
+                                .font(.custom("Georgia-BoldItalic", size: 38))
+                        }
+                }
+                .clipped()
+            }
+            .onAppear {
+                withAnimation(
+                    .linear(duration: 2.5)
+                    .repeatForever(autoreverses: false)
+                ) {
+                    animate = true
+                }
+            }
+    }
+}
+
 private struct SASUKEHomeView: View {
     let onLogout: () -> Void
     @State private var selectedTab: SASUKETab = .home
@@ -292,10 +336,7 @@ private struct SASUKEHomeView: View {
     private var header: some View {
         HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 7) {
-                Text("SASUKE")
-                    .font(.custom("Georgia-BoldItalic", size: 30))
-                    .foregroundStyle(.white)
-                    .shadow(color: .purple, radius: 12)
+                SasukeLogo()
 
                 Text("A D M I N")
                     .font(.system(size: 12, weight: .heavy))
