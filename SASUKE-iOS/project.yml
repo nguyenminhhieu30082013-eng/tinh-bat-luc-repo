@@ -15,7 +15,10 @@ targets:
     type: application
     platform: iOS
     sources:
-      - Sources
+      - path: Sources/ContentView.swift
+      - path: Sources/SASUKEApp.swift
+    resources:
+      - path: Sources/48783C7D-53C6-49AC-A6F1-B814412D0A7E.png
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
