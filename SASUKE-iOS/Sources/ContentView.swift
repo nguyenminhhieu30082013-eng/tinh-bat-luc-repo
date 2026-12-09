@@ -332,13 +332,11 @@ private struct SASUKEHomeView: View {
     var body: some View {
         ZStack {
             GeometryReader { proxy in
-                AsyncImage(url: URL(string: "https://raw.githubusercontent.com/nguyenminhhieu30082013-eng/tinh-bat-luc-repo/main/IMG_7634.jpeg")) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    Color.black
-                }
-                .frame(width: proxy.size.width, height: proxy.size.height)
-                .clipped()
+                Image("48783C7D-53C6-49AC-A6F1-B814412D0A7E")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .clipped()
             }
             .ignoresSafeArea()
 
