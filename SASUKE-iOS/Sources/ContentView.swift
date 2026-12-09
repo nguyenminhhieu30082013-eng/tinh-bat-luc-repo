@@ -86,6 +86,10 @@ enum SASUKEFeaturePatchAPI {
             try SASUKEFeaturePatchManager.restore(feature)
         }
     }
+
+    static func isEnabled(_ feature: String) -> Bool {
+        SASUKEFeaturePatchManager.isEnabled(feature)
+    }
 }
 
 private enum SASUKEKeychain {
