@@ -587,6 +587,7 @@ private struct SASUKEHomeView: View {
     @AppStorage("sasuke.mist.enabled") private var mistEnabled = true
     @AppStorage("sasuke.sharingan.enabled") private var sharinganEnabled = true
     @State private var glow = false
+    @State private var showingRepositoryFiles = false
     private let purple = Color(red: 0.66, green: 0.33, blue: 0.97)
 
     var body: some View {
@@ -640,6 +641,10 @@ private struct SASUKEHomeView: View {
         .onAppear {
             withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { glow = true }
         }
+        .sheet(isPresented: $showingRepositoryFiles) {
+            RepositoryFilesView()
+                .preferredColorScheme(.dark)
+        }
      }
 
     private var header: some View {
@@ -687,6 +692,7 @@ private struct SASUKEHomeView: View {
         VStack(alignment: .leading, spacing: 13) {
             heroPanel
             functionSettings
+            repositoryFilesCard
         }
     }
 
@@ -737,6 +743,35 @@ private struct SASUKEHomeView: View {
         }
         .padding(13)
         .panelStyle(purple: purple)
+    }
+
+    private var repositoryFilesCard: some View {
+        Button {
+            showingRepositoryFiles = true
+        } label: {
+            HStack(spacing: 13) {
+                Image(systemName: "folder.badge.gearshape")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 48, height: 48)
+                    .background(purple.opacity(0.28), in: RoundedRectangle(cornerRadius: 14))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Thư viện tệp 3105")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(.white)
+                    Text("Xem tài liệu và thông tin từ repository 3105.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.white.opacity(0.62))
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Color.pink)
+            }
+            .padding(14)
+            .panelStyle(purple: purple)
+        }
+        .buttonStyle(.plain)
     }
 
     private var heroPanel: some View {
