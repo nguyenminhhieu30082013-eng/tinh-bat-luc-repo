@@ -107,3 +107,5 @@ jobs:
             --title "SASUKE build ${GITHUB_RUN_NUMBER}" \
             --notes "Direct IPA download. This build is unsigned and must be signed before installation." \
             --latest
+
+# Rebuild requested: regenerate the AppIcon catalog from Sources/sasuke.PNG.
