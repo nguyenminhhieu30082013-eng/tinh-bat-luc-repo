@@ -47,6 +47,12 @@ struct PatchPackage: Decodable, Identifiable {
 
 struct KeyResponse: Decodable {
     let ok: Bool
+    let message: String?
+}
+
+struct KeyErrorResponse: Decodable {
+    let ok: Bool?
+    let message: String?
 }
 
 @MainActor
@@ -83,13 +89,19 @@ final class SASUKEModel: ObservableObject {
                 return
             }
             guard (200...299).contains(http.statusCode) else {
-                message = "Máy chủ xác thực đang lỗi (HTTP \(http.statusCode))."
+                let serverMessage = (try? JSONDecoder().decode(KeyErrorResponse.self, from: data).message)
+                    ?? String(data: data, encoding: .utf8)
+                authenticated = false
+                let detail = serverMessage?.trimmingCharacters(in: .whitespacesAndNewlines)
+                message = (detail?.isEmpty == false)
+                    ? "HTTP \\(http.statusCode): \\(detail!)"
+                    : "Máy chủ xác thực đang lỗi (HTTP \\(http.statusCode))."
                 return
             }
 
             let result = try JSONDecoder().decode(KeyResponse.self, from: data)
             authenticated = result.ok
-            message = result.ok ? "Xác thực thành công." : "KEY không hợp lệ hoặc đã hết hạn."
+            message = result.message ?? (result.ok ? "Xác thực thành công." : "KEY không hợp lệ hoặc đã hết hạn.")
             if result.ok {
                 await loadManifest()
             }
