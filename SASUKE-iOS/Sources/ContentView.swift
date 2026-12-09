@@ -406,11 +406,16 @@ private struct SASUKEHomeView: View {
     var body: some View {
         ZStack {
             GeometryReader { proxy in
-                Image("48783C7D-53C6-49AC-A6F1-B814412D0A7E")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: proxy.size.width, height: proxy.size.height)
-                    .clipped()
+                if let imagePath = Bundle.main.path(forResource: "sasuke", ofType: "PNG"),
+                   let backgroundImage = UIImage(contentsOfFile: imagePath) {
+                    Image(uiImage: backgroundImage)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .clipped()
+                } else {
+                    Color.black
+                }
             }
             .ignoresSafeArea()
 
