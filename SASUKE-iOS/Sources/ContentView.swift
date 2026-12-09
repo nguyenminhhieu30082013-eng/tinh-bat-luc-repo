@@ -786,11 +786,40 @@ private struct SASUKEHomeView: View {
                 featureKey: "sharingan",
                 isOn: $sharinganEnabled
             )
+            // Các ô khung trống để người dùng tự bổ sung nội dung sau này.
+            ForEach(1...6, id: \.self) { number in
+                emptyFunctionShell(number: number)
+            }
             Text(featureOperationStatus)
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(.white.opacity(0.68))
                 .padding(.horizontal, 3)
         }
+    }
+
+    private func emptyFunctionShell(number: Int) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "square.dashed")
+                .font(.system(size: 19, weight: .medium))
+                .foregroundStyle(.white.opacity(0.55))
+                .frame(width: 42, height: 42)
+                .background(purple.opacity(0.16), in: RoundedRectangle(cornerRadius: 13))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(String(format: "Ô CHỨC NĂNG %02d", number))
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.82))
+                Text("Khung trống — chưa gắn chức năng")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.white.opacity(0.48))
+            }
+            Spacer()
+            Image(systemName: "plus")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(purple.opacity(0.8))
+        }
+        .padding(13)
+        .panelStyle(purple: purple)
+        .accessibilityElement(children: .combine)
     }
 
     private func functionSwitchRow(
