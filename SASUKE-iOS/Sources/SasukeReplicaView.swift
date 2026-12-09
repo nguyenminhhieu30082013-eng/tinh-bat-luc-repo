@@ -499,6 +499,7 @@ struct HomeView: View {
     @State private var aimCoEnabled = false
     @State private var aimLockEnabled = false
     @State private var aimHeadEnabled = false
+    @State private var fixBanEnabled = false
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -552,9 +553,21 @@ struct HomeView: View {
                                     .foregroundStyle(Color.subText)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
-                            Spacer(minLength: 0)
+                            Spacer(minLength: 4)
+                            Toggle("FIX BAN", isOn: $fixBanEnabled)
+                                .labelsHidden()
+                                .tint(.neonPink)
+                                .scaleEffect(0.9)
                         }
                         .padding(14)
+                        .overlay(alignment: .bottomLeading) {
+                            Text(fixBanEnabled ? "ĐANG BẬT HIỂN THỊ" : "ĐANG TẮT")
+                                .font(.system(size: 8, weight: .bold))
+                                .tracking(1.2)
+                                .foregroundStyle(Color.lavender.opacity(0.9))
+                                .padding(.leading, 16)
+                                .padding(.bottom, 5)
+                        }
                     }
                     .padding(.horizontal, 18)
                 }
