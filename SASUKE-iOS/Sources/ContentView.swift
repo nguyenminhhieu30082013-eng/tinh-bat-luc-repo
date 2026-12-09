@@ -125,6 +125,45 @@ private enum SASUKETab: String, CaseIterable {
     }
 }
 
+private struct SmokeEffect: View {
+    @State private var drifting = false
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack {
+                Ellipse()
+                    .fill(Color.white.opacity(0.16))
+                    .frame(width: geometry.size.width * 0.52, height: geometry.size.height * 0.62)
+                    .blur(radius: 25)
+                    .offset(x: drifting ? -geometry.size.width * 0.22 : geometry.size.width * 0.16,
+                            y: drifting ? -geometry.size.height * 0.12 : geometry.size.height * 0.16)
+
+                Ellipse()
+                    .fill(Color(red: 0.88, green: 0.82, blue: 0.96).opacity(0.13))
+                    .frame(width: geometry.size.width * 0.48, height: geometry.size.height * 0.72)
+                    .blur(radius: 30)
+                    .offset(x: drifting ? geometry.size.width * 0.28 : -geometry.size.width * 0.18,
+                            y: drifting ? geometry.size.height * 0.18 : -geometry.size.height * 0.10)
+
+                Ellipse()
+                    .fill(Color.white.opacity(0.10))
+                    .frame(width: geometry.size.width * 0.34, height: geometry.size.height * 0.52)
+                    .blur(radius: 19)
+                    .offset(x: drifting ? 0 : geometry.size.width * 0.24,
+                            y: drifting ? -geometry.size.height * 0.20 : geometry.size.height * 0.08)
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .clipped()
+        }
+        .allowsHitTesting(false)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) {
+                drifting = true
+            }
+        }
+    }
+}
+
 private struct SASUKEHomeView: View {
     let onLogout: () -> Void
     @State private var selectedTab: SASUKETab = .home
@@ -179,41 +218,83 @@ private struct SASUKEHomeView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(purple.opacity(0.18))
-                    .frame(width: 46, height: 46)
-                Circle()
-                    .stroke(purple.opacity(0.75), lineWidth: 1.2)
-                    .frame(width: 46, height: 46)
-                Image(systemName: "eye.fill")
-                    .font(.system(size: 19, weight: .bold))
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("𝑺𝑨𝑺𝑼𝑲𝑬")
+                    .font(.system(size: 25, weight: .black, design: .serif))
+                    .italic()
+                    .tracking(0.6)
                     .foregroundStyle(.white)
-                    .shadow(color: purple, radius: glow ? 12 : 4)
-            }
+                    .shadow(color: .white.opacity(0.42), radius: glow ? 10 : 4)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text("SASUKE")
-                    .font(.system(size: 21, weight: .black, design: .rounded))
+                Text("ADMIN")
+                    .font(.system(size: 9, weight: .heavy))
                     .tracking(2.2)
+                    .foregroundStyle(Color.white.opacity(0.62))
+
+                Text("𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽")
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
-                Text("CONTROL CENTER")
-                    .font(.system(size: 9, weight: .bold))
-                    .tracking(2)
-                    .foregroundStyle(purple.opacity(0.95))
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-            Spacer()
+            Rectangle()
+                .fill(Color.white.opacity(0.22))
+                .frame(width: 1, height: 62)
 
-            Image(systemName: "checkmark.seal.fill")
-                .foregroundStyle(.green)
-                .font(.title3)
-                .accessibilityLabel("KEY hợp lệ")
+            VStack(spacing: 7) {
+                Text("✦ KEY TIME")
+                    .font(.system(size: 10, weight: .heavy))
+                    .tracking(1.5)
+                    .foregroundStyle(Color(red: 0.86, green: 0.77, blue: 0.94))
+
+                Text("-- : -- : --")
+                    .font(.system(size: 19, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .minimumScaleFactor(0.75)
+                    .lineLimit(1)
+
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color(red: 0.78, green: 0.68, blue: 0.91))
+                    .accessibilityLabel("KEY đã xác thực")
+            }
+            .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 16)
-        .padding(.bottom, 12)
+        .padding(.horizontal, 17)
+        .padding(.vertical, 15)
+        .background {
+            ZStack {
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.16, green: 0.10, blue: 0.23),
+                        Color(red: 0.105, green: 0.065, blue: 0.16),
+                        Color(red: 0.19, green: 0.12, blue: 0.25)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+
+                SmokeEffect()
+                    .opacity(0.9)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(
+                    LinearGradient(
+                        colors: [.white.opacity(0.48), purple.opacity(0.75), .white.opacity(0.16)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+        }
+        .shadow(color: purple.opacity(glow ? 0.24 : 0.12), radius: glow ? 20 : 11, y: 5)
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
     }
 
     private var homeContent: some View {
