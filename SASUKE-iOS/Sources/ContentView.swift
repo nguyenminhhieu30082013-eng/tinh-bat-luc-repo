@@ -250,7 +250,7 @@ private struct SASUKEHomeView: View {
     var body: some View {
         ZStack {
             GeometryReader { proxy in
-                Image("SasukeBackground")
+                Image("48783C7D-53C6-49AC-A6F1-B814412D0A7E")
                     .resizable()
                     .scaledToFill()
                     .frame(
