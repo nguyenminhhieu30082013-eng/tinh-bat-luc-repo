@@ -1,17 +1,72 @@
 import SwiftUI
 import WebKit
+import Security
 
 private let keyWebsiteURL = URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/")!
 private let keyWebsiteHost = "tinhbatluc-key.hk5ypn8wvy-437.workers.dev"
+private let keyVerifyURL = URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/api/verify")!
+
+private enum SASUKEKeychain {
+    private static let service = "com.sasuke.key-auth"
+    private static let account = "verified-key"
+
+    static func save(_ key: String) {
+        let data = Data(key.utf8)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        SecItemDelete(query as CFDictionary)
+        var item = query
+        item[kSecValueData as String] = data
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        SecItemAdd(item as CFDictionary, nil)
+    }
+
+    static func load() -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data,
+              let key = String(data: data, encoding: .utf8),
+              !key.isEmpty else { return nil }
+        return key
+    }
+
+    static func delete() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+}
 
 struct ContentView: View {
     @State private var isAuthenticated = false
+    @State private var isCheckingSavedKey = true
     @State private var authPageID = UUID()
 
     var body: some View {
         Group {
-            if isAuthenticated {
+            if isCheckingSavedKey {
+                ZStack {
+                    Color.black.ignoresSafeArea()
+                    ProgressView("Đang kiểm tra KEY...")
+                        .tint(.purple)
+                        .foregroundStyle(.white)
+                }
+            } else if isAuthenticated {
                 SASUKEHomeView(onLogout: {
+                    SASUKEKeychain.delete()
                     withAnimation(.easeInOut(duration: 0.35)) {
                         isAuthenticated = false
                         authPageID = UUID()
@@ -19,7 +74,8 @@ struct ContentView: View {
                 })
                 .transition(.opacity.combined(with: .move(edge: .trailing)))
             } else {
-                KeyWebsiteView {
+                KeyWebsiteView { verifiedKey in
+                    SASUKEKeychain.save(verifiedKey)
                     withAnimation(.spring(response: 0.55, dampingFraction: 0.86)) {
                         isAuthenticated = true
                     }
@@ -29,12 +85,49 @@ struct ContentView: View {
                 .transition(.opacity)
             }
         }
+        .task {
+            await restoreSavedKey()
+        }
         .preferredColorScheme(.dark)
+    }
+
+    @MainActor
+    private func restoreSavedKey() async {
+        guard let savedKey = SASUKEKeychain.load() else {
+            isCheckingSavedKey = false
+            return
+        }
+
+        do {
+            var request = URLRequest(url: keyVerifyURL)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.timeoutInterval = 20
+            request.httpBody = try JSONSerialization.data(withJSONObject: ["key": savedKey])
+
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse,
+                  (200...299).contains(http.statusCode),
+                  let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let ok = json["ok"] as? Bool,
+                  ok else {
+                SASUKEKeychain.delete()
+                isCheckingSavedKey = false
+                return
+            }
+
+            isAuthenticated = true
+            isCheckingSavedKey = false
+        } catch {
+            // Không mở khóa khi không thể xác minh với máy chủ.
+            // Giữ KEY đã lưu để người dùng có thể thử lại sau.
+            isCheckingSavedKey = false
+        }
     }
 }
 
 private struct KeyWebsiteView: UIViewRepresentable {
-    let onAuthenticationSuccess: () -> Void
+    let onAuthenticationSuccess: (String) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onAuthenticationSuccess: onAuthenticationSuccess)
@@ -47,13 +140,32 @@ private struct KeyWebsiteView: UIViewRepresentable {
             if (window.__sasukeKeyObserverInstalled) return;
             window.__sasukeKeyObserverInstalled = true;
             var alreadySent = false;
+            var pendingKey = "";
+
+            function captureKey() {
+                var field = document.querySelector('input[type="password"], input[name*="key" i], input[placeholder*="key" i], #keyInput');
+                if (field && field.value) pendingKey = field.value.trim();
+            }
+
+            document.addEventListener("input", function(event) {
+                if (event.target && event.target.matches('input')) captureKey();
+            }, true);
+            document.addEventListener("submit", captureKey, true);
+            document.addEventListener("click", function(event) {
+                if (event.target && event.target.closest("button")) captureKey();
+            }, true);
 
             function checkKeySuccess() {
                 if (alreadySent || !document.body) return;
                 var pageText = document.body.innerText || "";
                 if (/xác thực thành công/i.test(pageText)) {
+                    captureKey();
+                    if (!pendingKey) return;
                     alreadySent = true;
-                    window.webkit.messageHandlers.sasukeKeySuccess.postMessage("success");
+                    window.webkit.messageHandlers.sasukeKeySuccess.postMessage({
+                        status: "success",
+                        key: pendingKey
+                    });
                 }
             }
 
@@ -89,9 +201,9 @@ private struct KeyWebsiteView: UIViewRepresentable {
     func updateUIView(_ webView: WKWebView, context: Context) {}
 
     final class Coordinator: NSObject, WKScriptMessageHandler {
-        private let onAuthenticationSuccess: () -> Void
+        private let onAuthenticationSuccess: (String) -> Void
 
-        init(onAuthenticationSuccess: @escaping () -> Void) {
+        init(onAuthenticationSuccess: @escaping (String) -> Void) {
             self.onAuthenticationSuccess = onAuthenticationSuccess
         }
 
@@ -99,11 +211,13 @@ private struct KeyWebsiteView: UIViewRepresentable {
             guard message.name == "sasukeKeySuccess",
                   message.frameInfo.isMainFrame,
                   message.frameInfo.securityOrigin.host == keyWebsiteHost,
-                  let value = message.body as? String,
-                  value == "success" else { return }
+                  let payload = message.body as? [String: Any],
+                  payload["status"] as? String == "success",
+                  let key = payload["key"] as? String,
+                  !key.isEmpty else { return }
 
             DispatchQueue.main.async {
-                self.onAuthenticationSuccess()
+                self.onAuthenticationSuccess(key)
             }
         }
     }
