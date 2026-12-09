@@ -90,16 +90,16 @@
       "category": "AIM"
     },
     {
-      "identifier": "aimlock-ffvn-5013",
+      "identifier": "aimlock-ffvn",
       "kind": "patch",
       "name": "AIMLOCK FFVN",
       "author": "Tịnh Bất Lực",
       "version": "1.0.0",
-      "summary": "Gói AIMLOCK FFVN định dạng 5013.",
+      "summary": "Patch AIMLOCK FFVN cho Free Fire Việt Nam.",
       "publishedAt": "2026-12-09T00:00:00Z",
       "icon": "aim-antiban-icon.jpg",
-      "download": "packages/𝑨𝑰𝑴𝑳𝑶𝑪𝑲 𝑭𝑭𝑽𝑵.5013",
-      "sha256": "f82fbd7176ffb2c5198db365fe010cd87c2b9084e241fdf91e24bc1ff3ef3861",
+      "download": "packages/𝑨𝑰𝑴𝑳𝑶𝑪𝑲 𝑭𝑭𝑽𝑵.3105",
+      "sha256": "a98cff367e2bfd2ba101ef6a1b60c2c83a1ce703bf642650999acdd6e217261d",
       "size": 47842,
       "supportedOS": [
         {
