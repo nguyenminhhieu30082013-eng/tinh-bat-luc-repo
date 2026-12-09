@@ -127,64 +127,62 @@ private enum SASUKETab: String, CaseIterable {
 
 private struct SmokeEffect: View {
     var body: some View {
-        GeometryReader { geometry in
-            TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: false)) { timeline in
-                let time = timeline.date.timeIntervalSinceReferenceDate
-                ZStack {
-                    ForEach(0..<8, id: \.self) { index in
-                        let seed = Double(index)
-                        let phase = time * (0.20 + seed * 0.012) + seed * 1.73
-                        let width = geometry.size.width * (0.30 + CGFloat(index % 3) * 0.12)
-                        let height = geometry.size.height * (0.48 + CGFloat(index % 2) * 0.22)
-                        Ellipse()
-                            .fill(
-                                RadialGradient(
-                                    colors: [
-                                        Color.white.opacity(0.22),
-                                        Color(red: 0.86, green: 0.82, blue: 0.94).opacity(0.13),
-                                        Color(red: 0.70, green: 0.61, blue: 0.84).opacity(0.035),
-                                        .clear
-                                    ],
-                                    center: .center,
-                                    startRadius: 1,
-                                    endRadius: width * 0.56
-                                )
-                            )
-                            .frame(width: width, height: height)
-                            .blur(radius: 15 + CGFloat(index % 3) * 5)
-                            .rotationEffect(.degrees(sin(phase * 0.7) * 24 + seed * 17))
-                            .offset(
-                                x: CGFloat(sin(phase)) * geometry.size.width * 0.25
-                                    + (CGFloat(index) - 3.5) * geometry.size.width * 0.035,
-                                y: CGFloat(cos(phase * 0.72)) * geometry.size.height * 0.22
-                                    + CGFloat(index % 3 - 1) * geometry.size.height * 0.10
-                            )
-                            .opacity(0.48 + 0.28 * (0.5 + 0.5 * sin(phase * 0.8)))
-                    }
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: false)) { timeline in
+            Canvas { context, size in
+                let t = timeline.date.timeIntervalSinceReferenceDate
 
-                    ForEach(0..<4, id: \.self) { index in
-                        let phase = time * 0.16 + Double(index) * 2.1
-                        Capsule()
-                            .fill(
-                                LinearGradient(
-                                    colors: [.clear, Color.white.opacity(0.20), Color(red: 0.82, green: 0.75, blue: 0.94).opacity(0.12), .clear],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .frame(width: geometry.size.width * 0.82, height: 5 + CGFloat(index % 2) * 4)
-                            .blur(radius: 8)
-                            .rotationEffect(.degrees(sin(phase) * 13 - 8))
-                            .offset(
-                                x: CGFloat(sin(phase * 0.8)) * geometry.size.width * 0.16,
-                                y: CGFloat(index - 2) * geometry.size.height * 0.22
-                                    + CGFloat(cos(phase)) * geometry.size.height * 0.08
-                            )
-                            .opacity(0.42)
-                    }
+                // Các dải khói tím lớn, cuộn ngang toàn màn hình.
+                for i in 0..<11 {
+                    let seed = Double(i)
+                    let phase = t * (0.28 + seed * 0.009) + seed * 0.82
+                    let baseY = size.height * (0.12 + CGFloat(i) * 0.078)
+                    var path = Path()
+                    path.move(to: CGPoint(x: -size.width * 0.18,
+                                          y: baseY + CGFloat(sin(phase)) * 62))
+                    path.addCurve(
+                        to: CGPoint(x: size.width * 1.18,
+                                    y: baseY + CGFloat(cos(phase * 0.83)) * 72),
+                        control1: CGPoint(x: size.width * 0.28,
+                                          y: baseY - 115 + CGFloat(sin(phase * 0.7)) * 70),
+                        control2: CGPoint(x: size.width * 0.72,
+                                          y: baseY + 115 + CGFloat(cos(phase * 0.8)) * 70)
+                    )
+
+                    var layer = context
+                    layer.addFilter(.blur(radius: 28))
+                    layer.stroke(
+                        path,
+                        with: .color(Color(red: 0.67, green: 0.38, blue: 1.0).opacity(0.19)),
+                        style: StrokeStyle(lineWidth: 58 + CGFloat(i % 3) * 16, lineCap: .round)
+                    )
+
+                    var core = context
+                    core.addFilter(.blur(radius: 15))
+                    core.stroke(
+                        path,
+                        with: .color(Color(red: 0.82, green: 0.68, blue: 1.0).opacity(0.14)),
+                        style: StrokeStyle(lineWidth: 24 + CGFloat(i % 2) * 9, lineCap: .round)
+                    )
                 }
-                .frame(width: geometry.size.width, height: geometry.size.height)
-                .clipped()
+
+                // Những cụm khói sáng di chuyển độc lập để tạo cảm giác khói cuộn.
+                for i in 0..<15 {
+                    let seed = Double(i)
+                    let phase = t * (0.22 + seed * 0.013) + seed * 1.91
+                    let x = size.width * (0.08 + CGFloat((i * 37) % 84) / 100)
+                        + CGFloat(sin(phase)) * 58
+                    let y = size.height * (0.10 + CGFloat((i * 23) % 80) / 100)
+                        + CGFloat(cos(phase * 0.76)) * 48
+                    let w = 90 + CGFloat(i % 4) * 38
+                    let h = 42 + CGFloat(i % 3) * 24
+                    let rect = CGRect(x: x - w / 2, y: y - h / 2, width: w, height: h)
+                    var puff = context
+                    puff.addFilter(.blur(radius: 25))
+                    puff.fill(
+                        Path(ellipseIn: rect),
+                        with: .color(Color(red: 0.76, green: 0.60, blue: 1.0).opacity(0.13))
+                    )
+                }
             }
         }
         .allowsHitTesting(false)
@@ -204,177 +202,150 @@ private struct SASUKEHomeView: View {
     var body: some View {
         ZStack {
             LinearGradient(
-                colors: [Color(red: 0.035, green: 0.025, blue: 0.075), Color(red: 0.08, green: 0.035, blue: 0.15), Color.black],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
+                colors: [
+                    Color(red: 0.025, green: 0.008, blue: 0.065),
+                    Color(red: 0.10, green: 0.015, blue: 0.22),
+                    Color.black
+                ],
+                startPoint: .top,
+                endPoint: .bottom
             )
             .ignoresSafeArea()
 
+            SmokeEffect()
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+
             Circle()
-                .fill(purple.opacity(glow ? 0.22 : 0.09))
-                .frame(width: 260, height: 260)
-                .blur(radius: 70)
-                .offset(x: 130, y: -300)
+                .fill(purple.opacity(glow ? 0.20 : 0.08))
+                .frame(width: 280, height: 280)
+                .blur(radius: 85)
+                .offset(x: 135, y: -300)
                 .allowsHitTesting(false)
 
             VStack(spacing: 0) {
-                header
-
                 ScrollView(showsIndicators: false) {
-                    Group {
-                        switch selectedTab {
-                        case .home: homeContent
-                        case .account: accountContent
-                        case .settings: settingsContent
-                        case .help: helpContent
+                    VStack(alignment: .leading, spacing: 28) {
+                        header
+
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("CHÀO MỪNG TRỞ LẠI")
+                                .font(.system(size: 13, weight: .heavy))
+                                .tracking(4)
+                                .foregroundStyle(purple)
+
+                            Text("Sẵn sàng khám phá?")
+                                .font(.system(size: 30, weight: .heavy))
+                                .foregroundStyle(.white)
+
+                            Text("Quản lý và tùy chỉnh trải nghiệm ứng dụng SASUKE.")
+                                .font(.system(size: 16))
+                                .foregroundStyle(.white.opacity(0.70))
                         }
+
+                        statusCard
+
+                        Text("S A S U K E   •   I O S")
+                            .font(.system(size: 12, weight: .bold))
+                            .tracking(5)
+                            .foregroundStyle(.white.opacity(0.5))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 18)
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, 22)
                     .padding(.top, 18)
-                    .padding(.bottom, 24)
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    .padding(.bottom, 20)
                 }
 
                 bottomBar
             }
         }
+        .preferredColorScheme(.dark)
         .onAppear {
-            withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) {
+            withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: true)) {
                 glow = true
             }
         }
     }
 
     private var header: some View {
-        HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text("𝑺𝑨𝑺𝑼𝑲𝑬")
-                    .font(.system(size: 25, weight: .black, design: .serif))
-                    .italic()
-                    .tracking(0.6)
+        HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 7) {
+                Text("SASUKE")
+                    .font(.custom("Georgia-BoldItalic", size: 30))
                     .foregroundStyle(.white)
-                    .shadow(color: .white.opacity(0.42), radius: glow ? 10 : 4)
+                    .shadow(color: .purple, radius: 12)
 
-                Text("ADMIN")
-                    .font(.system(size: 9, weight: .heavy))
-                    .tracking(2.2)
-                    .foregroundStyle(Color.white.opacity(0.62))
+                Text("A D M I N")
+                    .font(.system(size: 12, weight: .heavy))
+                    .tracking(4)
+                    .foregroundStyle(.white.opacity(0.8))
 
-                Text("𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽")
-                    .font(.system(size: 13, weight: .semibold))
+                Text("TinhBatLuc 🪶")
+                    .font(.custom("Georgia-BoldItalic", size: 16))
                     .foregroundStyle(.white)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Spacer()
 
             Rectangle()
-                .fill(Color.white.opacity(0.22))
-                .frame(width: 1, height: 62)
+                .fill(.white.opacity(0.25))
+                .frame(width: 1, height: 85)
 
-            VStack(spacing: 7) {
+            VStack(spacing: 10) {
                 Text("✦ KEY TIME")
-                    .font(.system(size: 10, weight: .heavy))
-                    .tracking(1.5)
-                    .foregroundStyle(Color(red: 0.86, green: 0.77, blue: 0.94))
+                    .font(.system(size: 13, weight: .heavy))
+                    .tracking(3)
+                    .foregroundStyle(purple.opacity(0.95))
 
                 Text("-- : -- : --")
-                    .font(.system(size: 19, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: 21, weight: .heavy).monospacedDigit())
                     .foregroundStyle(.white)
-                    .minimumScaleFactor(0.75)
-                    .lineLimit(1)
 
                 Image(systemName: "checkmark.seal.fill")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Color(red: 0.78, green: 0.68, blue: 0.91))
-                    .accessibilityLabel("KEY đã xác thực")
+                    .foregroundStyle(purple)
             }
-            .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, 17)
-        .padding(.vertical, 15)
-        .background {
-            ZStack {
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.16, green: 0.10, blue: 0.23),
-                        Color(red: 0.105, green: 0.065, blue: 0.16),
-                        Color(red: 0.19, green: 0.12, blue: 0.25)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
+        .padding(20)
+        .background(.ultraThinMaterial)
+        .background(Color.purple.opacity(0.13))
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .stroke(Color.purple.opacity(glow ? 0.9 : 0.3), lineWidth: 1.5)
+                .shadow(color: .purple.opacity(glow ? 0.7 : 0.2), radius: glow ? 18 : 5)
+        }
+    }
 
-                SmokeEffect()
-                    .opacity(0.9)
+    private var statusCard: some View {
+        HStack(spacing: 16) {
+            Image(systemName: "lock.shield.fill")
+                .font(.system(size: 28))
+                .foregroundStyle(.green)
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text("XÁC THỰC THÀNH CÔNG")
+                    .font(.system(size: 15, weight: .heavy))
+                    .foregroundStyle(.white)
+
+                Text("Phiên truy cập đã được mở")
+                    .font(.system(size: 14))
+                    .foregroundStyle(.white.opacity(0.65))
             }
+
+            Spacer()
+
+            Circle()
+                .fill(.green)
+                .frame(width: 10, height: 10)
+                .shadow(color: .green, radius: 8)
         }
+        .padding(18)
+        .background(.ultraThinMaterial)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(
-                    LinearGradient(
-                        colors: [.white.opacity(0.48), purple.opacity(0.75), .white.opacity(0.16)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
-        }
-        .shadow(color: purple.opacity(glow ? 0.24 : 0.12), radius: glow ? 20 : 11, y: 5)
-        .padding(.horizontal, 16)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-    }
-
-    private var homeContent: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("CHÀO MỪNG TRỞ LẠI")
-                    .font(.system(size: 10, weight: .bold))
-                    .tracking(2.4)
-                    .foregroundStyle(purple)
-                Text("Sẵn sàng khám phá?")
-                    .font(.system(size: 26, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-                Text("Quản lý và tùy chỉnh trải nghiệm ứng dụng SASUKE.")
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.62))
-            }
-            .padding(.top, 8)
-
-            HStack(spacing: 12) {
-                Image(systemName: "lock.shield.fill")
-                    .font(.title2)
-                    .foregroundStyle(.green)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("XÁC THỰC THÀNH CÔNG")
-                        .font(.system(size: 11, weight: .heavy))
-                        .tracking(1)
-                        .foregroundStyle(.white)
-                    Text("Phiên truy cập đã được mở")
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.58))
-                }
-                Spacer()
-                Circle().fill(.green).frame(width: 7, height: 7)
-            }
-            .padding(16)
-            .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.08), lineWidth: 1))
-
-            sectionLabel("TRUNG TÂM ỨNG DỤNG")
-
-            VStack(spacing: 11) {
-                dashboardCard(icon: "person.crop.circle", title: "Tài khoản", subtitle: "Thông tin và trạng thái phiên", tab: .account)
-                dashboardCard(icon: "slider.horizontal.3", title: "Cài đặt", subtitle: "Tùy chỉnh giao diện ứng dụng", tab: .settings)
-                dashboardCard(icon: "questionmark.circle", title: "Trợ giúp", subtitle: "Hướng dẫn sử dụng và hỗ trợ", tab: .help)
-            }
-
-            Text("SASUKE  •  iOS")
-                .font(.system(size: 9, weight: .semibold))
-                .tracking(2)
-                .foregroundStyle(.white.opacity(0.3))
-                .frame(maxWidth: .infinity)
-                .padding(.top, 8)
+                .stroke(.purple.opacity(0.3), lineWidth: 1)
         }
     }
 
@@ -488,34 +459,6 @@ private struct SASUKEHomeView: View {
             .tracking(2)
             .foregroundStyle(purple)
             .padding(.top, 4)
-    }
-
-    private func dashboardCard(icon: String, title: String, subtitle: String, tab: SASUKETab) -> some View {
-        Button {
-            withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
-                selectedTab = tab
-            }
-        } label: {
-            HStack(spacing: 13) {
-                Image(systemName: icon)
-                    .font(.title3)
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .background(purple.opacity(0.2), in: RoundedRectangle(cornerRadius: 13))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.headline).foregroundStyle(.white)
-                    Text(subtitle).font(.caption).foregroundStyle(.white.opacity(0.55))
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(purple)
-            }
-            .padding(14)
-            .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 17))
-            .overlay(RoundedRectangle(cornerRadius: 17).stroke(.white.opacity(0.07), lineWidth: 1))
-        }
-        .buttonStyle(.plain)
     }
 
     private func infoRow(_ title: String, value: String) -> some View {
