@@ -419,54 +419,131 @@ private struct SASUKEHomeView: View {
     }
 
     private var statusCard: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "checkmark.shield.fill")
-                .font(.system(size: 23, weight: .semibold))
-                .foregroundStyle(Color.green)
-                .frame(width: 46, height: 46)
-                .background(Color.green.opacity(0.14), in: Circle())
-            VStack(alignment: .leading, spacing: 4) {
-                Text("TRẠNG THÁI XÁC THỰC")
-                    .font(.system(size: 10, weight: .heavy))
-                    .tracking(1.2)
-                    .foregroundStyle(Color.white.opacity(0.58))
-                Text("KEY ĐÃ ĐƯỢC XÁC THỰC")
+        HStack(spacing: 13) {
+            ZStack {
+                Circle().fill(Color.green.opacity(0.12)).frame(width: 48, height: 48)
+                Circle().stroke(Color.green.opacity(0.28), lineWidth: 1).frame(width: 48, height: 48)
+                Image(systemName: "checkmark.shield.fill")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(Color(red: 0.43, green: 1, blue: 0.69))
+                    .shadow(color: .green.opacity(0.55), radius: 7)
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                Text("BẢO MẬT & XÁC THỰC")
+                    .font(.system(size: 9, weight: .heavy)).tracking(1.4)
+                    .foregroundStyle(.white.opacity(0.55))
+                Text("KEY đã được xác thực")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(.white)
+                Text("Thiết bị đã được cấp quyền truy cập")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.56))
             }
-            Spacer(minLength: 0)
-            Circle().fill(Color.green).frame(width: 8, height: 8)
-                .shadow(color: .green.opacity(0.8), radius: 6)
+            Spacer(minLength: 3)
+            VStack(spacing: 5) {
+                Circle().fill(Color.green).frame(width: 7, height: 7)
+                    .shadow(color: .green, radius: 6)
+                Text("ACTIVE")
+                    .font(.system(size: 8, weight: .heavy)).tracking(0.8)
+                    .foregroundStyle(Color.green)
+            }
         }
-        .padding(16)
+        .padding(.horizontal, 15)
+        .padding(.vertical, 14)
         .panelStyle(purple: purple)
     }
 
     private var homeContent: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("CHÀO MỪNG ĐẾN VỚI SASUKE")
-                    .font(.system(size: 11, weight: .bold)).tracking(2.5)
-                    .foregroundStyle(Color(red: 0.82, green: 0.68, blue: 1))
-                Text("Trung tâm chức năng")
-                    .font(.system(size: 27, weight: .bold, design: .serif))
-                    .foregroundStyle(.white)
-                Text("Hệ thống đã sẵn sàng.")
-                    .font(.system(size: 14))
-                    .foregroundStyle(.white.opacity(0.66))
-            }
+        VStack(alignment: .leading, spacing: 17) {
+            heroPanel
             statusCard
-            HStack(spacing: 10) {
+            HStack(spacing: 11) {
                 Image(systemName: "sparkles")
-                    .foregroundStyle(Color(red: 0.82, green: 0.62, blue: 1))
-                Text("Chức năng sẽ hiển thị tại đây.")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.78))
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Color(red: 0.86, green: 0.70, blue: 1))
+                    .frame(width: 42, height: 42)
+                    .background(purple.opacity(0.22), in: RoundedRectangle(cornerRadius: 14))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("TRUNG TÂM CHỨC NĂNG")
+                        .font(.system(size: 10, weight: .heavy)).tracking(1.5)
+                        .foregroundStyle(Color(red: 0.84, green: 0.70, blue: 1))
+                    Text("Không gian điều khiển SASUKE")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
                 Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.45))
             }
-            .padding(16)
+            .padding(14)
             .panelStyle(purple: purple)
         }
+    }
+
+    private var heroPanel: some View {
+        ZStack(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 27, style: .continuous)
+                .fill(LinearGradient(
+                    colors: [
+                        Color(red: 0.25, green: 0.09, blue: 0.43).opacity(0.96),
+                        Color(red: 0.10, green: 0.04, blue: 0.22).opacity(0.94),
+                        Color.black.opacity(0.82)
+                    ],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                ))
+            Circle()
+                .fill(purple.opacity(0.30))
+                .frame(width: 150, height: 150)
+                .blur(radius: 42)
+                .offset(x: 235, y: -48)
+            Circle()
+                .stroke(Color.white.opacity(0.10), lineWidth: 1)
+                .frame(width: 132, height: 132)
+                .overlay(Circle().stroke(purple.opacity(0.20), lineWidth: 1).padding(12))
+                .overlay {
+                    Image(systemName: "eye.fill")
+                        .font(.system(size: 38, weight: .light))
+                        .foregroundStyle(Color.white.opacity(0.78))
+                        .shadow(color: .pink.opacity(0.8), radius: 13)
+                }
+                .offset(x: 230, y: 3)
+                .opacity(0.8)
+            VStack(alignment: .leading, spacing: 11) {
+                HStack(spacing: 7) {
+                    Circle().fill(Color.green).frame(width: 6, height: 6)
+                        .shadow(color: .green, radius: 5)
+                    Text("HỆ THỐNG ĐANG HOẠT ĐỘNG")
+                        .font(.system(size: 9, weight: .heavy)).tracking(1.5)
+                        .foregroundStyle(Color.white.opacity(0.78))
+                }
+                Text("Chào mừng trở lại")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.72))
+                Text("SASUKE")
+                    .font(.system(size: 31, weight: .black, design: .serif).italic())
+                    .tracking(2)
+                    .foregroundStyle(.white)
+                    .shadow(color: purple.opacity(0.9), radius: 12)
+                Text("Không gian trải nghiệm của bạn đã sẵn sàng.")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.72))
+                    .lineLimit(2)
+                    .frame(maxWidth: 225, alignment: .leading)
+            }
+            .padding(.vertical, 22)
+            .padding(.horizontal, 19)
+        }
+        .frame(height: 184)
+        .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 27, style: .continuous)
+                .stroke(LinearGradient(
+                    colors: [purple.opacity(0.85), .white.opacity(0.18), purple.opacity(0.28)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                ), lineWidth: 1.2)
+        }
+        .shadow(color: purple.opacity(0.22), radius: 16, y: 7)
     }
 
     private var accountContent: some View {
