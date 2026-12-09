@@ -509,9 +509,22 @@ private struct SASUKEHomeView: View {
                 Text("KEY đã được xác thực")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(.white)
-                Text("Thiết bị đã được cấp quyền truy cập")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.56))
+                HStack(spacing: 4) {
+                    Text("KEY hết hạn:")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.56))
+                    if let keyExpiry {
+                        Text(keyExpiry, format: .dateTime.day().month().year().hour().minute())
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .foregroundStyle(Color(red: 0.85, green: 0.72, blue: 1))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    } else {
+                        Text("Chưa có dữ liệu")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.56))
+                    }
+                }
             }
             Spacer(minLength: 3)
             VStack(spacing: 5) {
