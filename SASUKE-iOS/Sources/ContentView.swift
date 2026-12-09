@@ -8,40 +8,68 @@ private let keyWebsiteHost = "tinhbatluc-key.hk5ypn8wvy-437.workers.dev"
 private let keyVerifyURL = URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/api/verify")!
 
 private enum SASUKEFeaturePatchManager {
+    private struct Backup: Codable {
+        let wasPresent: Bool
+        let previousValue: Bool
+    }
+
     private static let directoryName = "SASUKE"
     private static let fileName = "feature-config.json"
 
-    private static var configURL: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent(directoryName, isDirectory: true)
-            .appendingPathComponent(fileName)
+    private static var directoryURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent(directoryName, isDirectory: true)
     }
 
-    // Chỉ ghi cấu hình thuộc sandbox riêng của SASUKE; không đọc/ghi dữ liệu ứng dụng khác.
+    private static var configURL: URL {
+        directoryURL.appendingPathComponent(fileName)
+    }
+
+    private static func backupURL(for feature: String) -> URL {
+        directoryURL.appendingPathComponent("feature-\(feature).backup.json")
+    }
+
+    // Chỉ quản lý cấu hình trong sandbox riêng của SASUKE.
     static func apply(_ feature: String) throws {
         var config = try load()
+        let backup = backupURL(for: feature)
+        if !FileManager.default.fileExists(atPath: backup.path) {
+            let snapshot = Backup(
+                wasPresent: config[feature] != nil,
+                previousValue: config[feature] ?? false
+            )
+            try JSONEncoder().encode(snapshot).write(to: backup, options: .atomic)
+        }
         config[feature] = true
         try save(config)
     }
 
-    // Tắt công tắc sẽ khôi phục trạng thái mặc định (không áp dụng cấu hình) của tính năng.
+    // Khôi phục đúng giá trị đã lưu trước lần áp dụng đầu tiên.
     static func restore(_ feature: String) throws {
         var config = try load()
-        config.removeValue(forKey: feature)
+        let backup = backupURL(for: feature)
+        if let data = try? Data(contentsOf: backup),
+           let snapshot = try? JSONDecoder().decode(Backup.self, from: data) {
+            if snapshot.wasPresent {
+                config[feature] = snapshot.previousValue
+            } else {
+                config.removeValue(forKey: feature)
+            }
+            try FileManager.default.removeItem(at: backup)
+        } else {
+            config.removeValue(forKey: feature)
+        }
         try save(config)
     }
 
     private static func load() throws -> [String: Bool] {
         guard FileManager.default.fileExists(atPath: configURL.path) else { return [:] }
-        let data = try Data(contentsOf: configURL)
-        return try JSONDecoder().decode([String: Bool].self, from: data)
+        return try JSONDecoder().decode([String: Bool].self, from: Data(contentsOf: configURL))
     }
 
     private static func save(_ config: [String: Bool]) throws {
-        let directory = configURL.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let data = try JSONEncoder().encode(config)
-        try data.write(to: configURL, options: .atomic)
+        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+        try JSONEncoder().encode(config).write(to: configURL, options: .atomic)
     }
 }
 
