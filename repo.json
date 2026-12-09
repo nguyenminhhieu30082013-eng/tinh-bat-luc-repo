@@ -92,7 +92,7 @@
     {
       "identifier": "aimlock-ffvn-5013",
       "kind": "patch",
-      "name": "AIMLOCK FFVN (5013)",
+      "name": "AIMLOCK FFVN",
       "author": "Tịnh Bất Lực",
       "version": "1.0.0",
       "summary": "Gói AIMLOCK FFVN định dạng 5013.",
