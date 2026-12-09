@@ -582,6 +582,7 @@ private struct SASUKEHomeView: View {
     let keyExpiry: Date?
     let onLogout: () -> Void
     @State private var selectedTab: SASUKETab = .functions
+    @State private var selectedPackageCategory: PackageCategory?
     @State private var glow = false
     private let purple = Color(red: 0.66, green: 0.33, blue: 0.97)
 
@@ -634,6 +635,10 @@ private struct SASUKEHomeView: View {
         .onAppear {
             withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { glow = true }
         }
+        .sheet(item: $selectedPackageCategory) { category in
+            PackageListSheet(category: category)
+                .preferredColorScheme(.dark)
+        }
     }
 
     private var header: some View {
@@ -678,9 +683,62 @@ private struct SASUKEHomeView: View {
     }
 
     private var homeContent: some View {
-        VStack(alignment: .leading, spacing: 17) {
+        VStack(alignment: .leading, spacing: 13) {
             heroPanel
+            HStack(spacing: 11) {
+                packageCategoryButton(
+                    title: "FF VN",
+                    subtitle: "5 FILE AIM",
+                    icon: "scope",
+                    tint: purple
+                ) {
+                    selectedPackageCategory = .ffvn
+                }
+                packageCategoryButton(
+                    title: "FIX BAN",
+                    subtitle: "1 FILE ANTIBAN",
+                    icon: "checkmark.shield.fill",
+                    tint: Color(red: 0.88, green: 0.28, blue: 0.52)
+                ) {
+                    selectedPackageCategory = .fixban
+                }
+            }
         }
+    }
+
+    private func packageCategoryButton(
+        title: String,
+        subtitle: String,
+        icon: String,
+        tint: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 9) {
+                Image(systemName: icon)
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 37, height: 37)
+                    .background(tint.opacity(0.28), in: RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(.system(size: 14, weight: .heavy))
+                        .foregroundStyle(.white)
+                    Text(subtitle)
+                        .font(.system(size: 8, weight: .bold))
+                        .tracking(0.8)
+                        .foregroundStyle(.white.opacity(0.62))
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .heavy))
+                    .foregroundStyle(tint)
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 62)
+            .panelStyle(purple: tint)
+        }
+        .buttonStyle(.plain)
     }
 
     private var heroPanel: some View {
@@ -901,5 +959,109 @@ private extension View {
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(purple.opacity(0.42), lineWidth: 1))
             .shadow(color: purple.opacity(0.20), radius: 10)
+    }
+}
+
+// MARK: - Repository package browser
+
+private struct RepoPackage: Identifiable {
+    let name: String
+    let summary: String
+    let path: String
+
+    var id: String { path }
+
+    var downloadURL: URL {
+        let encodedPath = path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path
+        return URL(string: "https://raw.githubusercontent.com/nguyenminhhieu30082013-eng/tinh-bat-luc-repo/main/\(encodedPath)")!
+    }
+}
+
+private enum PackageCategory: String, Identifiable {
+    case ffvn
+    case fixban
+
+    var id: String { rawValue }
+    var title: String { self == .ffvn ? "FF VN" : "FIX BAN" }
+
+    var packages: [RepoPackage] {
+        switch self {
+        case .ffvn:
+            return [
+                RepoPackage(name: "AIM CỔ FFVN", summary: "Patch AIM CỔ FFVN cho Free Fire Việt Nam.", path: "packages/AIM CỔ FFVN.3105"),
+                RepoPackage(name: "AIMHEAD FFVN", summary: "Patch AIMHEAD FFVN cho Free Fire Việt Nam.", path: "packages/AIMHEAD FFVN.3105"),
+                RepoPackage(name: "NHẸ TÂM FFVN", summary: "Patch NHẸ TÂM FFVN cho Free Fire Việt Nam.", path: "packages/NHẸ TÂM FFVN.3105"),
+                RepoPackage(name: "AIMLOCK FFVN", summary: "Patch AIMLOCK FFVN cho Free Fire Việt Nam.", path: "packages/𝑨𝑰𝑴𝑳𝑶𝑪𝑲 𝑭𝑭𝑽𝑵.3105"),
+                RepoPackage(name: "AIMBODY FFVN", summary: "Patch AIMBODY FFVN cho Free Fire Việt Nam.", path: "packages/AIMBODY FFVN.3105")
+            ]
+        case .fixban:
+            return [
+                RepoPackage(name: "CHẤP THẰNG GÀ QUÉT❌", summary: "File thuộc danh mục ANTIBAN trong repo.", path: "packages/CHẤP THẰNG GÀ QUÉT-.3105")
+            ]
+        }
+    }
+}
+
+private struct PackageListSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let category: PackageCategory
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Color.black.ignoresSafeArea()
+                LinearGradient(
+                    colors: [Color.purple.opacity(0.25), .clear, Color.black],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                .ignoresSafeArea()
+
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 12) {
+                        ForEach(category.packages) { package in
+                            VStack(alignment: .leading, spacing: 10) {
+                                HStack(spacing: 10) {
+                                    Image(systemName: category == .ffvn ? "scope" : "checkmark.shield.fill")
+                                        .font(.system(size: 18, weight: .bold))
+                                        .foregroundStyle(.white)
+                                        .frame(width: 40, height: 40)
+                                        .background(Color.purple.opacity(0.28), in: RoundedRectangle(cornerRadius: 12))
+                                    Text(package.name)
+                                        .font(.system(size: 14, weight: .bold))
+                                        .foregroundStyle(.white)
+                                    Spacer(minLength: 0)
+                                }
+                                Text(package.summary)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.white.opacity(0.68))
+                                Link(destination: package.downloadURL) {
+                                    Label("Tải file từ repo", systemImage: "arrow.down.circle.fill")
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundStyle(.white)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 10)
+                                        .background(Color.purple.opacity(0.34), in: RoundedRectangle(cornerRadius: 12))
+                                }
+                            }
+                            .padding(14)
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
+                            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.purple.opacity(0.42), lineWidth: 1))
+                        }
+                    }
+                    .padding(16)
+                }
+            }
+            .navigationTitle(category.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Đóng") { dismiss() }
+                        .foregroundStyle(.white)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 }
