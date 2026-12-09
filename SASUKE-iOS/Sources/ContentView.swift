@@ -122,67 +122,90 @@ private enum SASUKETab: String, CaseIterable {
 }
 
 private struct SmokeEffect: View {
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: false)) { timeline in
+        TimelineView(
+            .animation(minimumInterval: 1.0 / 30.0)
+        ) { timeline in
+
+            let time = timeline.date.timeIntervalSinceReferenceDate
+
             Canvas { context, size in
-                let t = timeline.date.timeIntervalSinceReferenceDate
 
-                // Các dải khói tím lớn, cuộn ngang toàn màn hình.
-                for i in 0..<11 {
-                    let seed = Double(i)
-                    let phase = t * (0.28 + seed * 0.009) + seed * 0.82
-                    let baseY = size.height * (0.12 + CGFloat(i) * 0.078)
-                    var path = Path()
-                    path.move(to: CGPoint(x: -size.width * 0.18,
-                                          y: baseY + CGFloat(sin(phase)) * 62))
-                    path.addCurve(
-                        to: CGPoint(x: size.width * 1.18,
-                                    y: baseY + CGFloat(cos(phase * 0.83)) * 72),
-                        control1: CGPoint(x: size.width * 0.28,
-                                          y: baseY - 115 + CGFloat(sin(phase * 0.7)) * 70),
-                        control2: CGPoint(x: size.width * 0.72,
-                                          y: baseY + 115 + CGFloat(cos(phase * 0.8)) * 70)
+                for i in 0..<18 {
+
+                    let index = Double(i)
+                    let phase = time * 0.55 + index * 1.7
+
+                    let x = size.width * (
+                        0.08 + CGFloat((i % 6)) * 0.17
+                    ) + CGFloat(sin(phase) * 38)
+
+                    let y = size.height * (
+                        0.15 + CGFloat(i % 9) * 0.105
+                    ) - CGFloat((phase.truncatingRemainder(
+                        dividingBy: 5
+                    ))) * 13
+
+                    let radius = CGFloat(35 + (i % 4) * 15)
+
+                    let rect = CGRect(
+                        x: x - radius,
+                        y: y - radius,
+                        width: radius * 2,
+                        height: radius * 2
                     )
 
-                    var layer = context
-                    layer.addFilter(.blur(radius: 28))
-                    layer.stroke(
-                        path,
-                        with: .color(Color(red: 0.67, green: 0.38, blue: 1.0).opacity(0.19)),
-                        style: StrokeStyle(lineWidth: 58 + CGFloat(i % 3) * 16, lineCap: .round)
-                    )
+                    context.drawLayer { layer in
 
-                    var core = context
-                    core.addFilter(.blur(radius: 15))
-                    core.stroke(
-                        path,
-                        with: .color(Color(red: 0.82, green: 0.68, blue: 1.0).opacity(0.14)),
-                        style: StrokeStyle(lineWidth: 24 + CGFloat(i % 2) * 9, lineCap: .round)
-                    )
+                        layer.addFilter(.blur(radius: 24))
+
+                        layer.fill(
+                            Path(ellipseIn: rect),
+                            with: .radialGradient(
+                                Gradient(colors: [
+                                    Color.purple.opacity(0.38),
+                                    Color(red: 0.5, green: 0.0, blue: 1)
+                                        .opacity(0.20),
+                                    Color.purple.opacity(0)
+                                ]),
+                                center: CGPoint(x: x, y: y),
+                                startRadius: 2,
+                                endRadius: radius
+                            )
+                        )
+                    }
                 }
 
-                // Những cụm khói sáng di chuyển độc lập để tạo cảm giác khói cuộn.
-                for i in 0..<15 {
-                    let seed = Double(i)
-                    let phase = t * (0.22 + seed * 0.013) + seed * 1.91
-                    let x = size.width * (0.08 + CGFloat((i * 37) % 84) / 100)
-                        + CGFloat(sin(phase)) * 58
-                    let y = size.height * (0.10 + CGFloat((i * 23) % 80) / 100)
-                        + CGFloat(cos(phase * 0.76)) * 48
-                    let w = 90 + CGFloat(i % 4) * 38
-                    let h = 42 + CGFloat(i % 3) * 24
-                    let rect = CGRect(x: x - w / 2, y: y - h / 2, width: w, height: h)
-                    var puff = context
-                    puff.addFilter(.blur(radius: 25))
-                    puff.fill(
+                // PURPLE LIGHT PARTICLES
+                for i in 0..<35 {
+
+                    let phase = time * 0.7 + Double(i) * 2.1
+
+                    let x = CGFloat(
+                        (sin(phase * 0.8) + 1) / 2
+                    ) * size.width
+
+                    let y = CGFloat(
+                        (cos(phase) + 1) / 2
+                    ) * size.height
+
+                    let rect = CGRect(
+                        x: x,
+                        y: y,
+                        width: 3,
+                        height: 3
+                    )
+
+                    context.fill(
                         Path(ellipseIn: rect),
-                        with: .color(Color(red: 0.76, green: 0.60, blue: 1.0).opacity(0.13))
+                        with: .color(.purple.opacity(0.9))
                     )
                 }
             }
         }
+        .drawingGroup()
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
