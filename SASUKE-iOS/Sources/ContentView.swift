@@ -276,11 +276,8 @@ struct ContentView: View {
                 .map { Date(timeIntervalSince1970: $0) }
             isAuthenticated = true
         } catch {
-            // Khi máy chủ từ chối KEY (hết hạn/thu hồi/thiết bị khác), yêu cầu xác thực lại.
-            SASUKEKeychain.delete()
-            SASUKEKeychain.deleteDeviceID()
-            SASUKEKeychain.deleteSessionToken()
-            UserDefaults.standard.removeObject(forKey: "sasuke.key.expiry")
+            // Không mở khóa nếu chưa xác minh được; giữ thông tin trong Keychain
+            // để không buộc người dùng nhập lại chỉ vì mạng tạm thời bị lỗi.
         }
         isCheckingSavedKey = false
     }
