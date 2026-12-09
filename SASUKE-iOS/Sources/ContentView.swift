@@ -59,6 +59,7 @@ struct ContentView: View {
     @State private var isAuthenticated = false
     @State private var isCheckingSavedKey = true
     @State private var authPageID = UUID()
+    @State private var keyExpiry: Date?
 
     var body: some View {
         Group {
@@ -70,7 +71,7 @@ struct ContentView: View {
                         .foregroundStyle(.white)
                 }
             } else if isAuthenticated {
-                SASUKEHomeView(onLogout: {
+                SASUKEHomeView(keyExpiry: keyExpiry, onLogout: {
                     SASUKEKeychain.delete()
                     withAnimation(.easeInOut(duration: 0.35)) {
                         isAuthenticated = false
@@ -79,8 +80,10 @@ struct ContentView: View {
                 })
                 .transition(.opacity.combined(with: .move(edge: .trailing)))
             } else {
-                KeyWebsiteView { verifiedKey in
+                KeyWebsiteView { verifiedKey, expiry in
                     guard SASUKEKeychain.save(verifiedKey) else { return }
+                    keyExpiry = expiry
+                    if let expiry { UserDefaults.standard.set(expiry.timeIntervalSince1970, forKey: "sasuke.key.expiry") }
                     withAnimation(.spring(response: 0.55, dampingFraction: 0.86)) {
                         isAuthenticated = true
                     }
@@ -121,6 +124,8 @@ struct ContentView: View {
                 return
             }
 
+            keyExpiry = parseKeyExpiry(json) ?? (UserDefaults.standard.object(forKey: "sasuke.key.expiry") as? Double).map { Date(timeIntervalSince1970: $0) }
+            if let keyExpiry { UserDefaults.standard.set(keyExpiry.timeIntervalSince1970, forKey: "sasuke.key.expiry") }
             isAuthenticated = true
             isCheckingSavedKey = false
         } catch {
@@ -132,7 +137,7 @@ struct ContentView: View {
 }
 
 private struct KeyWebsiteView: UIViewRepresentable {
-    let onAuthenticationSuccess: (String) -> Void
+    let onAuthenticationSuccess: (String, Date?) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onAuthenticationSuccess: onAuthenticationSuccess)
@@ -166,13 +171,15 @@ private struct KeyWebsiteView: UIViewRepresentable {
                 }
             }, true);
 
-            function notifySuccess() {
+            function notifySuccess(json) {
                 if (sent || !pendingKey) return;
                 sent = true;
-                window.webkit.messageHandlers.sasukeKeySuccess.postMessage({
-                    status: "success",
-                    key: pendingKey
-                });
+                var expiry = null;
+                if (json) {
+                    var keys = ["expiresAt","expires_at","expiry","expires","expiration","expirationDate","validUntil","valid_until","endDate","end_date"];
+                    for (var i = 0; i < keys.length; i++) { if (json[keys[i]] != null) { expiry = json[keys[i]]; break; } }
+                }
+                window.webkit.messageHandlers.sasukeKeySuccess.postMessage({ status: "success", key: pendingKey, expiry: expiry });
             }
 
             var originalFetch = window.fetch;
@@ -184,7 +191,7 @@ private struct KeyWebsiteView: UIViewRepresentable {
                     return originalFetch.apply(this, arguments).then(function(response) {
                         if (url.indexOf("/api/verify") !== -1) {
                             response.clone().json().then(function(json) {
-                                if (json && (json.ok === true || json.success === true || json.valid === true)) notifySuccess();
+                                if (json && (json.ok === true || json.success === true || json.valid === true)) notifySuccess(json);
                             }).catch(function() {});
                         }
                         return response;
@@ -237,9 +244,9 @@ private struct KeyWebsiteView: UIViewRepresentable {
     func updateUIView(_ webView: WKWebView, context: Context) {}
 
     final class Coordinator: NSObject, WKScriptMessageHandler {
-        private let onAuthenticationSuccess: (String) -> Void
+        private let onAuthenticationSuccess: (String, Date?) -> Void
 
-        init(onAuthenticationSuccess: @escaping (String) -> Void) {
+        init(onAuthenticationSuccess: @escaping (String, Date?) -> Void) {
             self.onAuthenticationSuccess = onAuthenticationSuccess
         }
 
@@ -251,12 +258,60 @@ private struct KeyWebsiteView: UIViewRepresentable {
                   payload["status"] as? String == "success",
                   let key = payload["key"] as? String,
                   !key.isEmpty else { return }
+            let expiry = Self.parseExpiry(payload["expiry"])
 
             DispatchQueue.main.async {
-                self.onAuthenticationSuccess(key)
+                self.onAuthenticationSuccess(key, expiry)
             }
         }
     }
+
+    private static func parseExpiry(_ value: Any?) -> Date? {
+        guard let value, !(value is NSNull) else { return nil }
+        if let number = value as? NSNumber {
+            let raw = number.doubleValue
+            return Date(timeIntervalSince1970: raw > 10_000_000_000 ? raw / 1000 : raw)
+        }
+        guard let string = value as? String else { return nil }
+        if let number = Double(string) {
+            return Date(timeIntervalSince1970: number > 10_000_000_000 ? number / 1000 : number)
+        }
+        let iso = ISO8601DateFormatter()
+        if let date = iso.date(from: string) { return date }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        for format in ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss.SSSZ", "yyyy-MM-dd"] {
+            formatter.dateFormat = format
+            if let date = formatter.date(from: string) { return date }
+        }
+        return nil
+    }
+}
+
+private func parseKeyExpiry(_ json: [String: Any]) -> Date? {
+    let keys = ["expiresAt", "expires_at", "expiry", "expires", "expiration", "expirationDate", "validUntil", "valid_until", "endDate", "end_date"]
+    for key in keys {
+        if let value = json[key] {
+            if let number = value as? NSNumber {
+                let raw = number.doubleValue
+                return Date(timeIntervalSince1970: raw > 10_000_000_000 ? raw / 1000 : raw)
+            }
+            if let string = value as? String {
+                if let number = Double(string) {
+                    return Date(timeIntervalSince1970: number > 10_000_000_000 ? number / 1000 : number)
+                }
+                let iso = ISO8601DateFormatter()
+                if let date = iso.date(from: string) { return date }
+                let formatter = DateFormatter()
+                formatter.locale = Locale(identifier: "en_US_POSIX")
+                for format in ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss.SSSZ", "yyyy-MM-dd"] {
+                    formatter.dateFormat = format
+                    if let date = formatter.date(from: string) { return date }
+                }
+            }
+        }
+    }
+    return nil
 }
 
 private enum SASUKETab: String, CaseIterable {
@@ -303,7 +358,7 @@ private struct SasukeLogo: View {
     @State private var shine = false
     var body: some View {
         Text("SASUKE")
-            .font(.custom("Georgia-BoldItalic", size: 38))
+            .font(.custom("Georgia-BoldItalic", size: 30))
             .foregroundStyle(.white)
             .shadow(color: .purple, radius: 12)
             .overlay {
@@ -313,7 +368,7 @@ private struct SasukeLogo: View {
                                              startPoint: .leading, endPoint: .trailing))
                         .frame(width: 62)
                         .offset(x: shine ? geo.size.width + 62 : -62)
-                        .mask { Text("SASUKE").font(.custom("Georgia-BoldItalic", size: 38)) }
+                        .mask { Text("SASUKE").font(.custom("Georgia-BoldItalic", size: 30)) }
                 }
                 .clipped()
             }
@@ -323,7 +378,26 @@ private struct SasukeLogo: View {
     }
 }
 
+private struct KeyExpiryLabel: View {
+    let expiry: Date?
+    var body: some View {
+        Group {
+            if let expiry {
+                Text(expiry, format: .dateTime.day().month().year().hour().minute())
+            } else {
+                Text("Chưa có dữ liệu")
+            }
+        }
+        .font(.system(size: 12, weight: .bold, design: .rounded))
+        .foregroundStyle(.white)
+        .multilineTextAlignment(.center)
+        .lineLimit(2)
+        .minimumScaleFactor(0.75)
+    }
+}
+
 private struct SASUKEHomeView: View {
+    let keyExpiry: Date?
     let onLogout: () -> Void
     @State private var selectedTab: SASUKETab = .functions
     @State private var glow = false
@@ -400,9 +474,7 @@ private struct SASUKEHomeView: View {
                 Text("✦ KEY TIME")
                     .font(.system(size: 11, weight: .heavy)).tracking(1.5)
                     .foregroundStyle(purple)
-                Text("--:--:--")
-                    .font(.system(size: 20, weight: .heavy, design: .rounded).monospacedDigit())
-                    .foregroundStyle(.white)
+                KeyExpiryLabel(expiry: keyExpiry)
                 Image(systemName: "crown.fill")
                     .foregroundStyle(Color.pink)
                     .shadow(color: .pink, radius: 7)
@@ -590,17 +662,6 @@ private struct SASUKEHomeView: View {
                 Spacer()
             }
             .padding(16).panelStyle(purple: purple)
-
-            VStack(alignment: .leading, spacing: 9) {
-                Label("KEY TIME", systemImage: "key.fill")
-                    .font(.system(size: 12, weight: .heavy)).tracking(1.5)
-                    .foregroundStyle(purple)
-                Text("-- : -- : --")
-                    .font(.system(size: 25, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(.white)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(17).panelStyle(purple: purple)
 
             Link(destination: URL(string: "https://zalo.me/84362627341")!) {
                 HStack(spacing: 12) {
