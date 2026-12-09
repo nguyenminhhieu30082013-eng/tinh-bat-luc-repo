@@ -500,6 +500,7 @@ struct HomeView: View {
     @State private var aimLockEnabled = false
     @State private var aimHeadEnabled = false
     @State private var fixBanEnabled = false
+    @State private var patchStatus = "Patch chỉ tác động đến cấu hình nội bộ SASUKE."
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -534,9 +535,14 @@ struct HomeView: View {
 
                 if selectedFeatureTab == "FF VN" {
                     VStack(spacing: 12) {
-                        featureCard(title: "AIM CỔ", subtitle: "Công tắc giao diện", isOn: $aimCoEnabled)
-                        featureCard(title: "AIMLOCK", subtitle: "Công tắc giao diện", isOn: $aimLockEnabled)
-                        featureCard(title: "AIMHEAD", subtitle: "Công tắc giao diện", isOn: $aimHeadEnabled)
+                        featureCard(title: "AIM CỔ", featureKey: "aim-co", isOn: $aimCoEnabled)
+                        featureCard(title: "AIMLOCK", featureKey: "aim-lock", isOn: $aimLockEnabled)
+                        featureCard(title: "AIMHEAD", featureKey: "aim-head", isOn: $aimHeadEnabled)
+                        Text(patchStatus)
+                            .font(.system(size: 10))
+                            .foregroundStyle(Color.lavender.opacity(0.85))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 5)
                     }
                     .padding(.horizontal, 18)
                 } else {
@@ -607,7 +613,7 @@ struct HomeView: View {
         .buttonStyle(.plain)
     }
 
-    private func featureCard(title: String, subtitle: String, isOn: Binding<Bool>) -> some View {
+    private func featureCard(title: String, featureKey: String, isOn: Binding<Bool>) -> some View {
         GlowCard(radius: 22) {
             HStack(spacing: 12) {
                 SharinganView(size: 42)
@@ -616,10 +622,10 @@ struct HomeView: View {
                         .font(.system(size: 14, weight: .heavy))
                         .tracking(1.2)
                         .foregroundStyle(.white)
-                    Text(subtitle)
+                    Text("Cấu hình nội bộ SASUKE")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(Color.subText)
-                    Text("Chưa kết nối xử lý trong game")
+                    Text("Không tác động đến Free Fire")
                         .font(.system(size: 9))
                         .foregroundStyle(Color.lavender.opacity(0.72))
                 }
@@ -631,6 +637,17 @@ struct HomeView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 13)
+        }
+        .onChange(of: isOn.wrappedValue) { _, enabled in
+            do {
+                try SASUKEFeaturePatchAPI.set(featureKey, enabled: enabled)
+                patchStatus = enabled
+                    ? "Đã áp dụng cấu hình nội bộ: " + title
+                    : "Đã khôi phục cấu hình trước đó: " + title
+            } catch {
+                isOn.wrappedValue = !enabled
+                patchStatus = "Lỗi cập nhật cấu hình: " + error.localizedDescription
+            }
         }
     }
 }
