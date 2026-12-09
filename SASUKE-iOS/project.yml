@@ -1,4 +1,5 @@
 name: SASUKE
+# Background asset: sasuke.PNG; Sharingan icon is drawn in SwiftUI.
 options:
   bundleIdPrefix: com.tinhbatluc
   deploymentTarget:
